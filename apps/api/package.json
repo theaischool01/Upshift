@@ -13,7 +13,8 @@
     "create:user": "tsx src/create-user-cli.ts",
     "health-sweep": "tsx src/health-sweep-cli.ts",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "sample:generate": "tsx scripts/generate-sample-dataset.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.5",

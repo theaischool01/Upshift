@@ -1,0 +1,1378 @@
+{
+  "totalRows": 150,
+  "uniqueGigsExpected": 138,
+  "gigs": [
+    {
+      "id": "GEN-M1-001",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M1",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M1-002",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M1",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M1-003",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M1",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M1-004",
+      "scenario": [
+        "missing_compensation"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M1",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M1-005",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "stopped",
+      "expectedTrack": "M1",
+      "fixtureState": "closed"
+    },
+    {
+      "id": "GEN-M1-006",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M1",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M1-007",
+      "scenario": [
+        "missing_posted_date"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M1",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M1-008",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M1",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M1-009",
+      "scenario": [
+        "missing_compensation"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M1",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M1-010",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "stopped",
+      "expectedTrack": "M1",
+      "fixtureState": "closed"
+    },
+    {
+      "id": "GEN-M1-011",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M1",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M1-012",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M1",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M1-013",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "needs_review",
+      "expectedTrack": "M1",
+      "fixtureState": "wrong"
+    },
+    {
+      "id": "GEN-M1-014",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M1",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M1-015",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "stopped",
+      "expectedTrack": "M1",
+      "fixtureState": "closed"
+    },
+    {
+      "id": "GEN-M1-016",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M1",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M1-017",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "needs_review",
+      "expectedTrack": "M1",
+      "fixtureState": "wrong"
+    },
+    {
+      "id": "GEN-M1-018",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M1",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M1-019",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "needs_review",
+      "expectedTrack": "M1",
+      "fixtureState": "login"
+    },
+    {
+      "id": "GEN-M1-020",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M1",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M1-021",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M1",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M1-022",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M1",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M1-023",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "paused",
+      "expectedTrack": "M1",
+      "fixtureState": "paused"
+    },
+    {
+      "id": "GEN-M2-001",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M2",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M2-002",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M2",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M2-003",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M2",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M2-004",
+      "scenario": [
+        "missing_posted_date"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M2",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M2-005",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "needs_review",
+      "expectedTrack": "M2",
+      "fixtureState": "login"
+    },
+    {
+      "id": "GEN-M2-006",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M2",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M2-007",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M2",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M2-008",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M2",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M2-009",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M2",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M2-010",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M2",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M2-011",
+      "scenario": [
+        "missing_posted_date"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M2",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M2-012",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M2",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M2-013",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M2",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M2-014",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M2",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M2-015",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M2",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M2-016",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M2",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M2-017",
+      "scenario": [
+        "unclassified"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M2",
+      "fixtureState": "open",
+      "note": "keyword rules should place this"
+    },
+    {
+      "id": "GEN-M2-018",
+      "scenario": [
+        "ambiguous_module"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": null,
+      "fixtureState": "open",
+      "note": "should go to a human, not be guessed"
+    },
+    {
+      "id": "GEN-M2-019",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M2",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M2-020",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "stopped",
+      "expectedTrack": "M2",
+      "fixtureState": "closed"
+    },
+    {
+      "id": "GEN-M2-021",
+      "scenario": [
+        "unclassified"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M2",
+      "fixtureState": "open",
+      "note": "keyword rules should place this"
+    },
+    {
+      "id": "GEN-M2-022",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M2",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M2-023",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M2",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M3-001",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "stopped",
+      "expectedTrack": "M3",
+      "fixtureState": "closed"
+    },
+    {
+      "id": "GEN-M3-002",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "paused",
+      "expectedTrack": "M3",
+      "fixtureState": "paused"
+    },
+    {
+      "id": "GEN-M3-003",
+      "scenario": [
+        "unclassified"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M3",
+      "fixtureState": "open",
+      "note": "keyword rules should place this"
+    },
+    {
+      "id": "GEN-M3-004",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "paused",
+      "expectedTrack": "M3",
+      "fixtureState": "paused"
+    },
+    {
+      "id": "GEN-M3-005",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M3",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M3-006",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M3",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M3-007",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M3",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M3-008",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "needs_review",
+      "expectedTrack": "M3",
+      "fixtureState": "thin"
+    },
+    {
+      "id": "GEN-M3-009",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M3",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M3-010",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "stopped",
+      "expectedTrack": "M3",
+      "fixtureState": "closed"
+    },
+    {
+      "id": "GEN-M3-011",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M3",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M3-012",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M3",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M3-013",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "needs_review",
+      "expectedTrack": "M3",
+      "fixtureState": "thin"
+    },
+    {
+      "id": "GEN-M3-014",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "needs_review",
+      "expectedTrack": "M3",
+      "fixtureState": "thin"
+    },
+    {
+      "id": "GEN-M3-015",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M3",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M3-016",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M3",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M3-017",
+      "scenario": [
+        "missing_compensation"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M3",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M3-018",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "needs_review",
+      "expectedTrack": "M3",
+      "fixtureState": "thin"
+    },
+    {
+      "id": "GEN-M3-019",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "stopped",
+      "expectedTrack": "M3",
+      "fixtureState": "gone"
+    },
+    {
+      "id": "GEN-M3-020",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M3",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M3-021",
+      "scenario": [
+        "missing_compensation"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M3",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M3-022",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M3",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M3-023",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "needs_review",
+      "expectedTrack": "M3",
+      "fixtureState": "thin"
+    },
+    {
+      "id": "GEN-M4-001",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M4",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M4-002",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "needs_review",
+      "expectedTrack": "M4",
+      "fixtureState": "login"
+    },
+    {
+      "id": "GEN-M4-003",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "paused",
+      "expectedTrack": "M4",
+      "fixtureState": "paused"
+    },
+    {
+      "id": "GEN-M4-004",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M4",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M4-005",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "paused",
+      "expectedTrack": "M4",
+      "fixtureState": "paused"
+    },
+    {
+      "id": "GEN-M4-006",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "stopped",
+      "expectedTrack": "M4",
+      "fixtureState": "closed"
+    },
+    {
+      "id": "GEN-M4-007",
+      "scenario": [
+        "unclassified"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M4",
+      "fixtureState": "open",
+      "note": "keyword rules should place this"
+    },
+    {
+      "id": "GEN-M4-008",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M4",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M4-009",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "stopped",
+      "expectedTrack": "M4",
+      "fixtureState": "closed"
+    },
+    {
+      "id": "GEN-M4-010",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M4",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M4-011",
+      "scenario": [
+        "missing_posted_date"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M4",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M4-012",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "stopped",
+      "expectedTrack": "M4",
+      "fixtureState": "closed"
+    },
+    {
+      "id": "GEN-M4-013",
+      "scenario": [
+        "missing_posted_date"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M4",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M4-014",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M4",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M4-015",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M4",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M4-016",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M4",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M4-017",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "needs_review",
+      "expectedTrack": "M4",
+      "fixtureState": "thin"
+    },
+    {
+      "id": "GEN-M4-018",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "stopped",
+      "expectedTrack": "M4",
+      "fixtureState": "closed"
+    },
+    {
+      "id": "GEN-M4-019",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M4",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M4-020",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M4",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M4-021",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "needs_review",
+      "expectedTrack": "M4",
+      "fixtureState": "thin"
+    },
+    {
+      "id": "GEN-M4-022",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M4",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M4-023",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M4",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M5-001",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "paused",
+      "expectedTrack": "M5",
+      "fixtureState": "paused"
+    },
+    {
+      "id": "GEN-M5-002",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M5",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M5-003",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M5",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M5-004",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M5",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M5-005",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M5",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M5-006",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "paused",
+      "expectedTrack": "M5",
+      "fixtureState": "paused"
+    },
+    {
+      "id": "GEN-M5-007",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M5",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M5-008",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M5",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M5-009",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "needs_review",
+      "expectedTrack": "M5",
+      "fixtureState": "wrong"
+    },
+    {
+      "id": "GEN-M5-010",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "paused",
+      "expectedTrack": "M5",
+      "fixtureState": "paused"
+    },
+    {
+      "id": "GEN-M5-011",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M5",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M5-012",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M5",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M5-013",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M5",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M5-014",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M5",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M5-015",
+      "scenario": [
+        "missing_compensation"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M5",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M5-016",
+      "scenario": [
+        "unclassified"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M5",
+      "fixtureState": "open",
+      "note": "keyword rules should place this"
+    },
+    {
+      "id": "GEN-M5-017",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M5",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M5-018",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M5",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M5-019",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M5",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M5-020",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M5",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M5-021",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M5",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M5-022",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "stopped",
+      "expectedTrack": "M5",
+      "fixtureState": "gone"
+    },
+    {
+      "id": "GEN-M5-023",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "needs_review",
+      "expectedTrack": "M5",
+      "fixtureState": "captcha"
+    },
+    {
+      "id": "GEN-M6-001",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "needs_review",
+      "expectedTrack": "M6",
+      "fixtureState": "captcha"
+    },
+    {
+      "id": "GEN-M6-002",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M6",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M6-003",
+      "scenario": [
+        "missing_compensation"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M6",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M6-004",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M6",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M6-005",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M6",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M6-006",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M6",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M6-007",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M6",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M6-008",
+      "scenario": [
+        "missing_posted_date"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M6",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M6-009",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M6",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M6-010",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M6",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M6-011",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M6",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M6-012",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "needs_review",
+      "expectedTrack": "M6",
+      "fixtureState": "thin"
+    },
+    {
+      "id": "GEN-M6-013",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M6",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M6-014",
+      "scenario": [
+        "ambiguous_module"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": null,
+      "fixtureState": "open",
+      "note": "should go to a human, not be guessed"
+    },
+    {
+      "id": "GEN-M6-015",
+      "scenario": [
+        "unclassified"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M6",
+      "fixtureState": "open",
+      "note": "keyword rules should place this"
+    },
+    {
+      "id": "GEN-M6-016",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M6",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M6-017",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M6",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M6-018",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "stopped",
+      "expectedTrack": "M6",
+      "fixtureState": "closed"
+    },
+    {
+      "id": "GEN-M6-019",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M6",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M6-020",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "stopped",
+      "expectedTrack": "M6",
+      "fixtureState": "closed"
+    },
+    {
+      "id": "GEN-M6-021",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M6",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M6-022",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M6",
+      "fixtureState": "open"
+    },
+    {
+      "id": "GEN-M6-023",
+      "scenario": [
+        "normal"
+      ],
+      "expectedStatus": "active",
+      "expectedTrack": "M6",
+      "fixtureState": "open"
+    }
+  ],
+  "extras": [
+    {
+      "id": "GEN-DUPURL-1",
+      "scenario": [
+        "duplicate_url"
+      ],
+      "expectedStatus": null,
+      "expectedTrack": null,
+      "fixtureState": null,
+      "note": "same page as GEN-M5-020"
+    },
+    {
+      "id": "GEN-DUPURL-2",
+      "scenario": [
+        "duplicate_url"
+      ],
+      "expectedStatus": null,
+      "expectedTrack": null,
+      "fixtureState": null,
+      "note": "same page as GEN-M5-011"
+    },
+    {
+      "id": "GEN-DUPURL-3",
+      "scenario": [
+        "duplicate_url"
+      ],
+      "expectedStatus": null,
+      "expectedTrack": null,
+      "fixtureState": null,
+      "note": "same page as GEN-M4-010"
+    },
+    {
+      "id": "GEN-DUPURL-4",
+      "scenario": [
+        "duplicate_url"
+      ],
+      "expectedStatus": null,
+      "expectedTrack": null,
+      "fixtureState": null,
+      "note": "same page as GEN-M4-004"
+    },
+    {
+      "id": "GEN-M2-007",
+      "scenario": [
+        "duplicate_external_id"
+      ],
+      "expectedStatus": null,
+      "expectedTrack": null,
+      "fixtureState": null,
+      "note": "repeat of an earlier row"
+    },
+    {
+      "id": "GEN-M3-022",
+      "scenario": [
+        "duplicate_external_id"
+      ],
+      "expectedStatus": null,
+      "expectedTrack": null,
+      "fixtureState": null,
+      "note": "repeat of an earlier row"
+    },
+    {
+      "id": "GEN-M4-008",
+      "scenario": [
+        "duplicate_external_id"
+      ],
+      "expectedStatus": null,
+      "expectedTrack": null,
+      "fixtureState": null,
+      "note": "repeat of an earlier row"
+    },
+    {
+      "id": "GEN-SIMILAR-1",
+      "scenario": [
+        "content_similar"
+      ],
+      "expectedStatus": null,
+      "expectedTrack": null,
+      "fixtureState": null,
+      "note": "look-alike of GEN-M1-008"
+    },
+    {
+      "id": "GEN-SIMILAR-2",
+      "scenario": [
+        "content_similar"
+      ],
+      "expectedStatus": null,
+      "expectedTrack": null,
+      "fixtureState": null,
+      "note": "look-alike of GEN-M6-019"
+    },
+    {
+      "id": "GEN-SIMILAR-3",
+      "scenario": [
+        "content_similar"
+      ],
+      "expectedStatus": null,
+      "expectedTrack": null,
+      "fixtureState": null,
+      "note": "look-alike of GEN-M4-019"
+    },
+    {
+      "id": "GEN-BAD-001",
+      "scenario": [
+        "bad_row"
+      ],
+      "expectedStatus": null,
+      "expectedTrack": null,
+      "fixtureState": null,
+      "note": "invalid origin_url: row rejected, run continues"
+    },
+    {
+      "id": "GEN-BAD-002",
+      "scenario": [
+        "bad_row"
+      ],
+      "expectedStatus": null,
+      "expectedTrack": null,
+      "fixtureState": null,
+      "note": "invalid compensation_type: row rejected, run continues"
+    }
+  ]
+}

@@ -1,4 +1,6 @@
 import type { FastifyInstance } from 'fastify';
+import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { pool } from './db.js';
 
 // Our OWN fake job pages, used to test verification without touching any real website.
@@ -17,6 +19,14 @@ const states = new Map<string, FixtureState>([
   ['GIG-CD-302', 'gone'],     // HTTP 410     -> expect Stopped
   ['GIG-AU-502', 'slow'],     // too slow     -> expect Needs Review (timeout is not "stopped")
 ]);
+
+// Extra page states for the generated sample dataset (data/sample/fixture_states.json), when that file exists.
+// Override the location with FIXTURE_STATES_FILE. A missing or unreadable file is simply ignored.
+try {
+  const file = process.env.FIXTURE_STATES_FILE ?? fileURLToPath(new URL('../../../data/sample/fixture_states.json', import.meta.url));
+  const extra = JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, string>;
+  for (const [slug, st] of Object.entries(extra)) if (VALID.includes(st as FixtureState)) states.set(slug, st as FixtureState);
+} catch { /* no extra states file: only the built-in ones apply */ }
 
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
