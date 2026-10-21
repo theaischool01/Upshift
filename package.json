@@ -16,6 +16,6 @@
     "pipeline": "npm run pipeline -w apps/api --",
     "health-sweep": "npm run health-sweep -w apps/api",
     "typecheck": "npm run typecheck -w apps/api && npm run typecheck -w apps/backoffice",
-    "test": "npm test -w apps/backoffice"
+    "test": "npm test -w apps/backoffice && npm test -w apps/api"
   }
 }

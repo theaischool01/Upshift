@@ -49,8 +49,8 @@ Open a MySQL shell as an administrator (for example `mysql -u root -p`) and run:
 
 ```sql
 CREATE DATABASE upshift_gigs_dev CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-CREATE USER 'upshift_gigs'@'localhost' IDENTIFIED BY 'choose-a-strong-password';
-GRANT ALL PRIVILEGES ON upshift_gigs_dev.* TO 'upshift_gigs'@'localhost';
+CREATE USER 'upshift_gigs'@'%' IDENTIFIED BY 'choose-a-strong-password';
+GRANT ALL PRIVILEGES ON upshift_gigs_dev.* TO 'upshift_gigs'@'%';
 FLUSH PRIVILEGES;
 ```
 
