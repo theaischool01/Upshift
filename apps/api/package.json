@@ -11,8 +11,8 @@
     "classify": "tsx src/classify-cli.ts",
     "pipeline": "tsx src/pipeline-cli.ts",
     "create:user": "tsx src/create-user-cli.ts",
-    "dev:backoffice": "npm run dev -w apps/backoffice",
-    "health-sweep": "tsx src/health-sweep-cli.ts"
+    "health-sweep": "tsx src/health-sweep-cli.ts",
+    "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
     "@types/node": "^26.6.5",

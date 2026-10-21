@@ -119,7 +119,7 @@ export async function classifyGig(gigId: number): Promise<ClassifyResult | null>
     await conn.beginTransaction();
     await conn.query(
       'INSERT INTO ai_classifications (gig_id, proposed_track_id, confidence, rationale, alternatives, model, prompt_version, outcome) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-      [gigId, track, confidence, why.slice(0, 2000), JSON.stringify(rules.scores), model, 'v1', outcome]);
+      [gigId, track, confidence, why.slice(0, 2000), JSON.stringify(rules.scores), model, process.env.LLM_PROMPT_VERSION ?? 'v1', outcome]);
     if (assign) {
       const missing = (Array.isArray(g.missing_fields) ? (g.missing_fields as string[]) : []).filter((f) => f !== 'track_id');
       const [upd] = await conn.query(

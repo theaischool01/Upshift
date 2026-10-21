@@ -1,7 +1,6 @@
 # API Contract (REST / JSON) – Fastify
 
 Base: `/api/v1` (authenticated, cookie JWT) · `/public/v1` (anonymous, read-only, rate-limited).
-Docs are also generated at runtime by `@fastify/swagger` → `/docs` (OpenAPI 3 from zod schemas).
 Roles: **A**dmin, **R**eviewer, **P**ublisher (admin can do everything).
 
 **Conventions** – pagination `?page=1&pageSize=25` → `{data:[], page, pageSize, total}`; errors `{error:{code,message,details?}}` with 400/401/403/404/409/422; long operations return `202 {jobId, …}`; every mutating call writes `audit_log` with actor + `request_id`.

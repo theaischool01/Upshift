@@ -129,7 +129,7 @@ Availability (`active | paused | stopped | needs_review`) is an independent axis
 
 ## 6. Publish gate (all must be true)
 1. `workflow_state` is `approved`/`publish_ready` **and** `approved_by` set (DB CHECK + app).
-2. Pre-publish verification run **now** (≤ `publish.recheck_max_age_minutes`) with result `active`.
+2. Pre-publish verification run **now** (a live check made at the moment of publishing, never a cached result) with result active.
 3. Required fields present: `title`, `track_id`, `short_description`, `overview`, `origin_url`.
 4. Referral present if `sources.referral_required` (or global default) is true ⇒ else "missing referral" state.
 5. Not an open suspected duplicate; role is `publisher`/`admin` (optionally ≠ approver).

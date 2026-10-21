@@ -266,7 +266,7 @@ export async function verifyGig(gigId: number, trigger: Trigger = 'manual', user
 }
 
 // ---------- 4. Verify many gigs, a few at a time. One failure never stops the others. ----------
-export async function verifyMany(ids: number[], trigger: Trigger = 'discovery', concurrency = 4) {
+export async function verifyMany(ids: number[], trigger: Trigger = 'discovery', concurrency = Number(process.env.MAX_CONCURRENT_FETCHES ?? 4)) {
   const results: Awaited<ReturnType<typeof verifyGig>>[] = [];
   const failures: { gigId: number; message: string }[] = [];
   let next = 0;
