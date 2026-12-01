@@ -1,0 +1,49 @@
+{
+  "name": "UpShift - Workflow 7: Notifications",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "publish-notification",
+        "responseMode": "onReceived"
+      },
+      "id": "publish-event-webhook",
+      "name": "Publish Event Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [100, 300]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT email FROM public.alert_subscriptions WHERE is_active = true AND (track_id = $1 OR track_id IS NULL);"
+      },
+      "id": "query-subscribers",
+      "name": "Query Track Subscribers",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [340, 300]
+    },
+    {
+      "parameters": {
+        "chatId": "={{$env.TELEGRAM_CHAT_ID}}",
+        "text": "=🚀 *New UpShift Verified Gig Published!*\n\n*{{$json.title}}*\nModule: {{$json.track_id}}\nComp: {{$json.payment_amount}}\nLink: https://upshift-opportunities.vercel.app/opportunities/{{$json.id}}",
+        "additionalFields": {
+          "parse_mode": "Markdown"
+        }
+      },
+      "id": "telegram-dispatcher",
+      "name": "Dispatch to Telegram Channel",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [580, 220]
+    }
+  ],
+  "connections": {
+    "Publish Event Trigger": {
+      "main": [
+        [{ "node": "Query Track Subscribers", "type": "main", "index": 0 }],
+        [{ "node": "Dispatch to Telegram Channel", "type": "main", "index": 0 }]
+      ]
+    }
+  }
+}

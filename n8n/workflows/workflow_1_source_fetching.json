@@ -1,0 +1,82 @@
+{
+  "name": "UpShift - Workflow 1: Source Fetching",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 6 * * *"
+            }
+          ]
+        }
+      },
+      "id": "cron-trigger-0600",
+      "name": "Daily at 06:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [100, 300]
+    },
+    {
+      "parameters": {
+        "path": "fetch-sources",
+        "responseMode": "onReceived"
+      },
+      "id": "manual-webhook",
+      "name": "Manual Fetch Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [100, 480]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * FROM public.sources WHERE enabled = true AND source_status != 'manual_only';"
+      },
+      "id": "query-enabled-sources",
+      "name": "Query Enabled Sources",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [340, 380]
+    },
+    {
+      "parameters": {
+        "jsCode": "return items.map(item => ({\n  json: {\n    source_id: item.json.id,\n    slug: item.json.slug,\n    base_url: item.json.base_url,\n    access_method: item.json.access_method\n  }\n}));"
+      },
+      "id": "adapter-router",
+      "name": "Route Source Adapters (Micro1, Mercor, Aligner, Trainplex, Turing)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [560, 380]
+    },
+    {
+      "parameters": {
+        "url": "http://localhost:3000/api/sources/fetch",
+        "method": "POST",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={ \"slug\": $json.slug }"
+      },
+      "id": "execute-fetch-api",
+      "name": "Execute Permitted Fetch Adapter",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [780, 380]
+    }
+  ],
+  "connections": {
+    "Daily at 06:00": {
+      "main": [[{ "node": "Query Enabled Sources", "type": "main", "index": 0 }]]
+    },
+    "Manual Fetch Webhook": {
+      "main": [[{ "node": "Query Enabled Sources", "type": "main", "index": 0 }]]
+    },
+    "Query Enabled Sources": {
+      "main": [[{ "node": "Route Source Adapters (Micro1, Mercor, Aligner, Trainplex, Turing)", "type": "main", "index": 0 }]]
+    },
+    "Route Source Adapters (Micro1, Mercor, Aligner, Trainplex, Turing)": {
+      "main": [[{ "node": "Execute Permitted Fetch Adapter", "type": "main", "index": 0 }]]
+    }
+  }
+}

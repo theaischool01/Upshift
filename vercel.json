@@ -1,0 +1,31 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "app/api/sources/fetch/route.ts": {
+      "maxDuration": 60,
+      "memory": 1024
+    }
+  },
+  "crons": [
+    {
+      "path": "/api/sources/fetch?slug=micro1",
+      "schedule": "0 6 * * *"
+    },
+    {
+      "path": "/api/sources/fetch?slug=mercor",
+      "schedule": "2 6 * * *"
+    },
+    {
+      "path": "/api/sources/fetch?slug=turing",
+      "schedule": "4 6 * * *"
+    },
+    {
+      "path": "/api/sources/fetch?slug=aligner",
+      "schedule": "6 6 * * *"
+    },
+    {
+      "path": "/api/sources/fetch?slug=trainplex",
+      "schedule": "8 6 * * *"
+    }
+  ]
+}

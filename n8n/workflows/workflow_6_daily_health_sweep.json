@@ -1,0 +1,55 @@
+{
+  "name": "UpShift - Workflow 6: Daily Health Sweep",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 3 * * *"
+            }
+          ]
+        }
+      },
+      "id": "cron-0300",
+      "name": "Daily at 03:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [100, 300]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT id, origin_url, source_id, title FROM public.gigs WHERE publication_status = 'LIVE';"
+      },
+      "id": "query-live-gigs",
+      "name": "Query All Live Gigs",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [320, 300]
+    },
+    {
+      "parameters": {
+        "url": "http://localhost:3000/api/workflows/run",
+        "method": "POST",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={ \"workflowId\": \"wf6_health_sweep\" }"
+      },
+      "id": "execute-health-sweep",
+      "name": "Sweep Closed Opportunities & Update Timestamps",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [560, 300]
+    }
+  ],
+  "connections": {
+    "Daily at 03:00": {
+      "main": [[{ "node": "Query All Live Gigs", "type": "main", "index": 0 }]]
+    },
+    "Query All Live Gigs": {
+      "main": [[{ "node": "Sweep Closed Opportunities & Update Timestamps", "type": "main", "index": 0 }]]
+    }
+  }
+}

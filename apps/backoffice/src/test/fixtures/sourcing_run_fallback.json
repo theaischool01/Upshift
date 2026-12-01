@@ -1,0 +1,71 @@
+{
+    "run": {
+        "id": 22,
+        "source_id": 8,
+        "campaign_id": null,
+        "trigger_type": "manual",
+        "status": "succeeded",
+        "started_at": "2026-11-17 08:13:30.354",
+        "finished_at": "2026-11-17 08:13:30.399",
+        "found_count": 2,
+        "created_count": 0,
+        "updated_count": 0,
+        "unchanged_count": 2,
+        "duplicate_count": 2,
+        "failed_count": 0,
+        "error_summary": null,
+        "initiated_by": 1,
+        "created_at": "2026-11-17 08:13:30.354",
+        "source_code": "GEMINI_SEARCH",
+        "provider": "gemini"
+    },
+    "stage": "done",
+    "fallbackRunId": null,
+    "gigs": [
+        {
+            "id": 23,
+            "title": "AI Reels Editor",
+            "origin_url": "http://192.0.2.2/jobs/open-reels",
+            "track_id": "M1",
+            "workflow_state": "review_pending",
+            "availability_status": "active",
+            "verification_confidence": "1.000",
+            "last_verified_at": "2026-11-17 08:13:06.191",
+            "duplicate_state": "none",
+            "data_completeness": "complete",
+            "payment_amount": "$45 / hr",
+            "posted_at": "2026-11-01",
+            "posted_at_status": "found",
+            "is_new": 0,
+            "http_status": 200,
+            "access_restriction": "none",
+            "availability_signal": "open",
+            "verification_reasons": [
+                "Page matches the gig, says it accepts applications, and has an Apply button"
+            ]
+        },
+        {
+            "id": 24,
+            "title": "AI Application Developer",
+            "origin_url": "http://192.0.2.2/jobs/open-dev",
+            "track_id": "M4",
+            "workflow_state": "review_pending",
+            "availability_status": "active",
+            "verification_confidence": "1.000",
+            "last_verified_at": "2026-11-17 08:13:06.266",
+            "duplicate_state": "none",
+            "data_completeness": "complete",
+            "payment_amount": null,
+            "posted_at": null,
+            "posted_at_status": "not_found",
+            "is_new": 0,
+            "http_status": 200,
+            "access_restriction": "none",
+            "availability_signal": "open",
+            "verification_reasons": [
+                "Page matches the gig, says it accepts applications, and has an Apply button"
+            ]
+        }
+    ],
+    "errors": []
+}

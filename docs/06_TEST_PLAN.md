@@ -32,3 +32,20 @@ Tooling: **Vitest** (unit + integration with a real throw-away MySQL DB), **Fast
 
 ## Validation already performed on the delivered schema (MySQL 8.0.46)
 Migrations apply, roll back to 0 objects and re-apply. Verified to be rejected by the DB: duplicate external id (T06), duplicate URL (T05), approved state without approver (PUB-01), enabling a source without access method/terms review (SRC-02/04), publishing a non-active gig, learner "published" notification for an unpublished gig (NOT-03), second active referral for a gig, "published" publication without verification proof. Verified to work: happy-path publish, `v_published_gigs`, `v_gig_csv_export` = 19 columns.
+
+## AI sourcing tests (Groq / Gemini)
+| Scenario | Level | Expected |
+|---|---|---|
+| Search returns open / closed / paused / login-wall / removed pages | integration (mock providers + job board) | `active` / `stopped` / `paused` / `needs_review` / `stopped`; evidence stored |
+| Link not among the provider's searched sources | integration + unit | rejected, `UNGROUNDED_URL` logged, nothing saved |
+| Link to localhost / private IP / cloud metadata / odd port / credentials / `file:` | unit + integration | rejected before any fetch, `UNSAFE_URL` |
+| Public page that redirects to an internal address | integration | hop blocked, `needs_review`, never fetched |
+| AI claims pay or posted date that the page does not show | integration (T07/T08) | value removed, `posted_at_status=not_found`, evidence + audit row |
+| AI claims pay/date that the page shows | integration | kept, verbatim page excerpt stored as evidence |
+| E-mail / phone in AI text | unit + integration | scrubbed |
+| Same gigs from Groq then Gemini, or a re-run (`?utm_` links) | integration (DISC-06) | no new rows, run shows them as already known |
+| Primary provider down | integration (T14) | run `failed`, source `unavailable`, other provider runs automatically, existing gigs unchanged |
+| Provider disabled / no key / run already in progress | API | 409 `CANNOT_START` with a plain reason |
+| Publisher role | API + UI | can view, cannot start |
+| Queue filters by source and confidence | UI | API receives `sourceId`, `confidenceMin/Max` |
+| `npm run verify:secrets` | script (T15) | passes clean; fails on a planted key or `.env` |

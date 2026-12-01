@@ -1,0 +1,48 @@
+{
+    "data": [
+        {
+            "id": 22,
+            "source_code": "GEMINI_SEARCH",
+            "provider": "gemini",
+            "status": "succeeded",
+            "started_at": "2026-11-17 08:13:30.354",
+            "finished_at": "2026-11-17 08:13:30.399",
+            "found_count": 2,
+            "created_count": 0,
+            "failed_count": 0
+        },
+        {
+            "id": 21,
+            "source_code": "GROQ_SEARCH",
+            "provider": "groq",
+            "status": "failed",
+            "started_at": "2026-11-17 08:13:30.340",
+            "finished_at": "2026-11-17 08:13:30.350",
+            "found_count": 0,
+            "created_count": 0,
+            "failed_count": 1
+        },
+        {
+            "id": 20,
+            "source_code": "GEMINI_SEARCH",
+            "provider": "gemini",
+            "status": "succeeded",
+            "started_at": "2026-11-17 08:13:09.045",
+            "finished_at": "2026-11-17 08:13:09.072",
+            "found_count": 2,
+            "created_count": 0,
+            "failed_count": 0
+        },
+        {
+            "id": 19,
+            "source_code": "GROQ_SEARCH",
+            "provider": "groq",
+            "status": "partial",
+            "started_at": "2026-11-17 08:13:06.009",
+            "finished_at": "2026-11-17 08:13:06.785",
+            "found_count": 9,
+            "created_count": 7,
+            "failed_count": 2
+        }
+    ]
+}

@@ -1,0 +1,55 @@
+{
+  "name": "UpShift - Workflow 4: AI Stage 2 Verification",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "trigger-stage2",
+        "responseMode": "onReceived"
+      },
+      "id": "analyzer-submission-trigger",
+      "name": "Analyzer Submission Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [100, 300]
+    },
+    {
+      "parameters": {
+        "url": "http://localhost:3000/api/analyzer/submit",
+        "method": "POST",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"gigId\": $json.gig_id,\n  \"analyzerId\": $json.analyzer_id,\n  \"referralData\": $json.referral_data\n}"
+      },
+      "id": "execute-stage2-verification",
+      "name": "Execute AI Stage 2 Verification",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [360, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.stage2.passed }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "check-stage2-outcome",
+      "name": "Stage 2 Passed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [620, 300]
+    }
+  ],
+  "connections": {
+    "Analyzer Submission Trigger": {
+      "main": [[{ "node": "Execute AI Stage 2 Verification", "type": "main", "index": 0 }]]
+    },
+    "Execute AI Stage 2 Verification": {
+      "main": [[{ "node": "Stage 2 Passed?", "type": "main", "index": 0 }]]
+    }
+  }
+}

@@ -50,3 +50,14 @@ Acceptance testing mapped to FRD Section 28 (T01–T15).
 1. Run remaining integration/API acceptance scenarios against an isolated disposable test database.
 2. Record actual results and evidence for each T01–T15 scenario.
 3. Repeat the secret scan using the agreed project security checklist.
+
+## AI sourcing (Groq / Gemini): execution record
+Environment: MySQL 8.0.46, Node 22, mock providers and job board (no live provider keys were available).
+* API unit tests: 12/12 pass (`npm test -w apps/api`): JSON parsing, grounding, URL safety, claim checks, scrubbing, fallback selection.
+* Back-office tests: 41/41 pass (33 original + 8 new).
+* Migrations 001-012 apply on a fresh database; 011 down/up verified; 012 converts a database that already had 011.
+* End to end (Groq run): 9 candidates -> 7 saved and validated (2 Active, 2 Stopped, 1 Paused, 2 Needs review), 2 rejected (uncited link; cloud-metadata address). Invented pay ($999/hr) and date removed; true pay/date kept with page excerpts; e-mail/phone scrubbed; redirect to an internal address blocked.
+* Gemini run over the same pages: 0 new, 2 recognised as known. Groq re-run: 0 new.
+* Failure: unreachable Groq -> run failed, source `unavailable`, Gemini took over automatically; existing gigs unchanged.
+* Regression: the sample CSV pipeline gives identical results before and after the importer refactor (22 new; 13 active, 6 needs review, 2 stopped, 1 paused).
+* `npm run verify:secrets`: passes; detects a planted key.

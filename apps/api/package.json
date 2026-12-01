@@ -11,16 +11,15 @@
     "classify": "tsx src/classify-cli.ts",
     "pipeline": "tsx src/pipeline-cli.ts",
     "create:user": "tsx src/create-user-cli.ts",
+    "dev:backoffice": "npm run dev -w apps/backoffice",
     "health-sweep": "tsx src/health-sweep-cli.ts",
-    "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "sample:generate": "tsx scripts/generate-sample-dataset.ts"
+    "mock:ai": "tsx src/sourcing/mock-server.ts",
+    "test": "tsx --test src/sourcing/sourcing.test.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.5",
     "tsx": "^4.23.15",
-    "typescript": "^7.0.2",
-    "vitest": "^5.0.4"
+    "typescript": "^7.0.2"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.3",

@@ -5,6 +5,7 @@ import { pool } from './db.js';
 import { tokens, jaccard } from './similarity.js';
 import { unpublishInTx } from './lifecycle.js';
 import { dispatch } from './notify.js';
+import { assertPublicUrl } from './sourcing/urlSafety.js';
 
 // robots-parser is an older-style package, so we load it this way to keep TypeScript happy
 type RobotsRules = { isAllowed(url: string, userAgent?: string): boolean | undefined };
@@ -65,7 +66,7 @@ function restrictionForStatus(status: number): Restriction {
   return 'none';
 }
 
-async function fetchPage(url: string, perMinute: number): Promise<Page> {
+async function fetchPage(url: string, perMinute: number, publicOnly = false): Promise<Page> {
   const blank: Page = { reachable: false, status: null, finalUrl: null, ms: 0, html: null, error: null, restriction: 'none' };
   let u: URL;
   try { u = new URL(url); } catch { return { ...blank, error: 'Invalid URL' }; }
@@ -75,11 +76,29 @@ async function fetchPage(url: string, perMinute: number): Promise<Page> {
 
   const t0 = Date.now();
   try {
-    const res = await fetch(url, {
-      headers: { 'user-agent': USER_AGENT, accept: 'text/html,application/xhtml+xml' },
-      redirect: 'follow',
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
+    let res: Response;
+    if (!publicOnly) {
+      res = await fetch(url, {
+        headers: { 'user-agent': USER_AGENT, accept: 'text/html,application/xhtml+xml' },
+        redirect: 'follow',
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
+    } else {
+      // Links that came from an AI search: every hop (including redirects) must point at the public internet.
+      let current = url; let hops = 0;
+      for (;;) {
+        const safe = await assertPublicUrl(current);
+        if (!safe.ok) return { ...blank, ms: Date.now() - t0, error: `Blocked for safety (${safe.reason}); not fetched` };
+        res = await fetch(current, { headers: { 'user-agent': USER_AGENT, accept: 'text/html,application/xhtml+xml' }, redirect: 'manual', signal: AbortSignal.timeout(TIMEOUT_MS) });
+        const loc = res.headers.get('location');
+        if (res.status >= 300 && res.status < 400 && loc) {
+          if (++hops > 5) return { ...blank, ms: Date.now() - t0, error: 'Too many redirects' };
+          current = new URL(loc, current).toString();
+          continue;
+        }
+        break;
+      }
+    }
     const body = await res.text();
     return { reachable: true, status: res.status, finalUrl: res.url, ms: Date.now() - t0, html: body.slice(0, MAX_BYTES), error: null, restriction: restrictionForStatus(res.status) };
   } catch (e) {
@@ -204,7 +223,7 @@ function analyze(g: GigRow, page: Page, th: { activeMin: number; reviewBelow: nu
 export async function verifyGig(gigId: number, trigger: Trigger = 'manual', userId: number | null = null) {
   const [rows] = await pool.query(
     `SELECT g.id, g.external_gig_id, g.title, g.posted_at, g.payment_amount, g.origin_url, g.source_id, g.availability_set_by, g.workflow_state,
-            s.rate_limit_per_minute FROM gigs g JOIN sources s ON s.id = g.source_id WHERE g.id = ?`, [gigId]);
+            s.rate_limit_per_minute, s.adapter_key FROM gigs g JOIN sources s ON s.id = g.source_id WHERE g.id = ?`, [gigId]);
   const gig = (rows as any[])[0];
   if (!gig) throw new Error(`Gig ${gigId} not found`);
 
@@ -213,7 +232,7 @@ export async function verifyGig(gigId: number, trigger: Trigger = 'manual', user
   const th = { activeMin: set['verification.confidence_active_min'] ?? 0.85, reviewBelow: set['verification.confidence_review_below'] ?? 0.6 };
 
   const t0 = Date.now();
-  const page = await fetchPage(gig.origin_url, gig.rate_limit_per_minute);
+  const page = await fetchPage(gig.origin_url, gig.rate_limit_per_minute, gig.adapter_key === 'groq' || gig.adapter_key === 'gemini');
   const d = analyze(gig, page, th);
   // Below the review threshold we never trust a positive result
   if (d.status === 'active' && d.confidence < th.reviewBelow) { d.status = 'needs_review'; d.reasons.push('Confidence too low'); }
@@ -266,7 +285,7 @@ export async function verifyGig(gigId: number, trigger: Trigger = 'manual', user
 }
 
 // ---------- 4. Verify many gigs, a few at a time. One failure never stops the others. ----------
-export async function verifyMany(ids: number[], trigger: Trigger = 'discovery', concurrency = Number(process.env.MAX_CONCURRENT_FETCHES ?? 4)) {
+export async function verifyMany(ids: number[], trigger: Trigger = 'discovery', concurrency = 4) {
   const results: Awaited<ReturnType<typeof verifyGig>>[] = [];
   const failures: { gigId: number; message: string }[] = [];
   let next = 0;

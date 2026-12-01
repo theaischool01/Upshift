@@ -9,6 +9,7 @@ import Runs from './pages/Runs';
 import Publications from './pages/Publications';
 import Notifications from './pages/Notifications';
 import Csv from './pages/Csv';
+import Sourcing from './pages/Sourcing';
 
 export default function App() {
   const qc = useQueryClient();
@@ -30,6 +31,7 @@ export default function App() {
           <NavLink to="/queue">Review queue</NavLink>
           <NavLink to="/publications">Publications</NavLink>
           <NavLink to="/notifications">Notifications</NavLink>
+          <NavLink to="/sourcing">Find gigs with AI</NavLink>
           <NavLink to="/csv">CSV import / export</NavLink>
           <NavLink to="/runs">Discovery runs</NavLink>
           <NavLink to="/sources">Sources</NavLink>
@@ -47,6 +49,7 @@ export default function App() {
           <Route path="/gigs/:id" element={<GigDetail me={me} />} />
           <Route path="/publications" element={<Publications me={me} />} />
           <Route path="/notifications" element={<Notifications me={me} />} />
+          <Route path="/sourcing" element={<Sourcing me={me} />} />
           <Route path="/csv" element={<Csv me={me} />} />
           <Route path="/runs" element={<Runs />} />
           <Route path="/sources" element={<Sources me={me} />} />

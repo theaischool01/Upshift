@@ -1,0 +1,31 @@
+{
+    "data": [
+        {
+            "provider": "gemini",
+            "label": "Gemini (Google)",
+            "sourceId": 8,
+            "sourceCode": "GEMINI_SEARCH",
+            "enabled": true,
+            "keyConfigured": true,
+            "ready": true,
+            "health": "healthy",
+            "healthMessage": null,
+            "termsReviewed": true
+        },
+        {
+            "provider": "groq",
+            "label": "Groq",
+            "sourceId": 7,
+            "sourceCode": "GROQ_SEARCH",
+            "enabled": true,
+            "keyConfigured": true,
+            "ready": true,
+            "health": "unavailable",
+            "healthMessage": "Network error: bad port",
+            "termsReviewed": true
+        }
+    ],
+    "primary": "groq",
+    "fallback": "gemini",
+    "maxPerRun": 10
+}

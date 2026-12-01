@@ -1,0 +1,35 @@
+{
+  "name": "UpShift - Workflow 5: Pre-Publish Gate",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "publish-gig",
+        "responseMode": "onReceived"
+      },
+      "id": "publish-trigger",
+      "name": "Reviewer Publish Action Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [100, 300]
+    },
+    {
+      "parameters": {
+        "url": "http://localhost:3000/api/reviewer/action",
+        "method": "POST",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"gigId\": $json.gig_id,\n  \"reviewerId\": $json.reviewer_id,\n  \"action\": \"publish\"\n}"
+      },
+      "id": "execute-12-point-gate",
+      "name": "Execute 12-Point Pre-Publish Verification Gate",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [360, 300]
+    }
+  ],
+  "connections": {
+    "Reviewer Publish Action Trigger": {
+      "main": [[{ "node": "Execute 12-Point Pre-Publish Verification Gate", "type": "main", "index": 0 }]]
+    }
+  }
+}

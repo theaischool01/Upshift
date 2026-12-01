@@ -11,6 +11,8 @@ erDiagram
   users ||--o{ publications : publishes
   users ||--o{ audit_log : acts
   users ||--o{ csv_jobs : requests
+  discovery_runs ||--o{ sourcing_run_gigs : found
+  gigs ||--o{ sourcing_run_gigs : found_in
   sources ||--o{ campaigns : has
   sources ||--o{ discovery_runs : "runs for"
   sources ||--o{ gigs : produces
@@ -137,4 +139,4 @@ erDiagram
 | responsibilities / deliverables / requirements / proof_spec | TEXT | Y | items joined by ` \| ` (see CSV contract) |
 
 ## 5. Migration list
-`001` users, modules, sources, campaigns, runs · `002` gigs, versions, raw extracts, duplicates, errors · `003` verifications, evidence, AI classifications (+FK on gigs) · `004` reviews, referrals, history · `005` publications, notifications · `006` audit, settings, csv_jobs, jobs · `007` views · `008` seeds (modules, sources, settings) · `009` triggers.
+`001` users, modules, sources, campaigns, runs · `002` gigs, versions, raw extracts, duplicates, errors · `003` verifications, evidence, AI classifications (+FK on gigs) · `004` reviews, referrals, history · `005` publications, notifications · `006` audit, settings, csv_jobs, jobs · `007` views · `008` seeds (modules, sources, settings) · `009` triggers · `010` review actions · `011` AI search sources + `sourcing_run_gigs` (which gigs each AI run found) · `012` provider is Groq.

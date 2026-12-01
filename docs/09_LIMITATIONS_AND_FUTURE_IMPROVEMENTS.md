@@ -47,6 +47,13 @@ This document describes the known limitations of the current version and potenti
 - A production deployment would require appropriate hosting, secure environment configuration, monitoring, backup procedures, and operational support.
 - Performance and scalability under substantial concurrent workloads have not been established by the local functional checks.
 
+### 2.7 AI Sourcing (Groq and Gemini)
+* Not yet exercised against the live providers; behaviour with real answers may need prompt tuning.
+* Pages that hide their status behind JavaScript or use different wording land in Needs Review rather than Active; an AI page assessor would raise the Active rate.
+* Gemini results are verified at site level only (its grounding links are redirects).
+* Free-tier provider quotas apply; the automatic fallback only helps if the other provider is also enabled and keyed.
+* Details: `docs/10_AI_SOURCING.md`.
+
 ## 3. Future Improvements
 
 ### 3.1 Expand Source Integrations

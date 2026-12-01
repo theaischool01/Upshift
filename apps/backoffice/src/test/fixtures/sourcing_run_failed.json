@@ -1,0 +1,41 @@
+{
+    "run": {
+        "id": 21,
+        "source_id": 7,
+        "campaign_id": null,
+        "trigger_type": "manual",
+        "status": "failed",
+        "started_at": "2026-11-17 08:13:30.340",
+        "finished_at": "2026-11-17 08:13:30.350",
+        "found_count": 0,
+        "created_count": 0,
+        "updated_count": 0,
+        "unchanged_count": 0,
+        "duplicate_count": 0,
+        "failed_count": 1,
+        "error_summary": "Network error: bad port",
+        "initiated_by": 1,
+        "created_at": "2026-11-17 08:13:30.340",
+        "source_code": "GROQ_SEARCH",
+        "provider": "groq"
+    },
+    "stage": "done",
+    "fallbackRunId": 22,
+    "gigs": [],
+    "errors": [
+        {
+            "id": 5,
+            "stage": "search",
+            "origin_url": null,
+            "error_code": "NETWORK",
+            "message": "Network error: bad port"
+        },
+        {
+            "id": 6,
+            "stage": "search",
+            "origin_url": null,
+            "error_code": "FALLBACK_STARTED",
+            "message": "Groq failed, so Gemini (Google) was used instead (run #22)."
+        }
+    ]
+}

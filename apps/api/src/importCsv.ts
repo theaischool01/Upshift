@@ -156,11 +156,6 @@ async function findExisting(conn: PoolConnection, sourceId: number, r: Record19)
   return row ? { row, byUrl: row.url_match === 1 || row.url_match === '1' } : null;
 }
 
-type Counts = {
-  total: number; created: number; unchanged: number; updated: number; held: number;
-  conflict: number; similar: number; failed: number;
-};
-
 async function audit(conn: PoolConnection, gigId: number, action: string, details: unknown) {
   await conn.query(
     "INSERT INTO audit_log (entity_type, entity_id, action, actor_type, details) VALUES ('gig', ?, ?, 'discovery_agent', ?)",
@@ -242,6 +237,98 @@ async function handleKnownGig(
   }
 }
 
+export type Counts = {
+  total: number; created: number; unchanged: number; updated: number; held: number;
+  conflict: number; similar: number; failed: number;
+};
+
+type RowContext = {
+  rows: Record<string, string>[]; db: PoolConnection | typeof pool; root: PoolConnection | null;
+  sourceId: number; runId: number; counts: Counts; notes: string[]; issues: Issue[];
+  knownText: { id: number; text: GigText }[]; threshold: number; userId: number | null;
+};
+
+// The row-by-row core shared by the CSV importer and the AI sourcing flow:
+// validate -> find known gig (id / URL) -> update, hold, or create -> flag look-alikes.
+async function processRows(ctx: RowContext) {
+  const { rows, db, root, runId, counts, notes, issues, knownText, threshold, userId } = ctx;
+  const source = { id: ctx.sourceId };
+  for (let i = 0; i < rows.length; i++) {
+    const rowNo = i + 2; // line 1 is the header
+    const { record, issues: rowIssues } = buildRecord(rows[i], rowNo);
+    issues.push(...rowIssues);
+
+    if (!record) { // invalid row: log it and carry on with the next one
+      counts.failed++;
+      for (const is of rowIssues.filter((x) => x.severity === 'error')) {
+        await db.query(
+          "INSERT INTO discovery_errors (run_id, source_id, stage, origin_url, error_code, message) VALUES (?, ?, 'normalize', ?, 'VALIDATION', ?)",
+          [runId, source.id, (rows[i].origin_url ?? '').slice(0, 2000) || null, `Row ${rowNo} ${is.field}: ${is.message}`]);
+      }
+      continue;
+    }
+
+    const conn = root ?? (await pool.getConnection());
+    const commit = async () => { if (!root) await conn.commit(); };
+    try {
+      if (!root) await conn.beginTransaction();
+      const match = await findExisting(conn, source.id, record);
+      if (match) {
+        await handleKnownGig(conn, runId, match, record, counts, notes, rowNo);
+        await commit();
+        continue;
+      }
+      const [ins] = await conn.query(
+        `INSERT INTO gigs (source_id, first_run_id, last_run_id, external_gig_id, origin_url, origin_url_normalized,
+           title, track_id, payment_amount, payment_source_text, compensation_type, min_amount, max_amount, currency,
+           priority, is_featured, is_local_business, posted_at, posted_at_status, short_description, overview,
+           responsibilities, deliverables, requirements, proof_spec, missing_fields, data_completeness,
+           content_fingerprint, workflow_state, availability_status)
+         VALUES (?,?,?,?,?,?, ?,?,?,?,?,?,?,?, ?,?,?,?,?,?,?, ?,?,?,?,?,?, ?, 'discovered','needs_review')`,
+        [source.id, runId, runId, record.external_gig_id, record.origin_url, record.origin_url_normalized,
+         record.title, record.track_id, record.payment_amount, record.payment_source_text, record.compensation_type,
+         record.min_amount, record.max_amount, record.currency, record.priority, record.is_featured,
+         record.is_local_business, record.posted_at, record.posted_at_status, record.short_description, record.overview,
+         record.responsibilities, record.deliverables, record.requirements, record.proof_spec,
+         JSON.stringify(record.missing_fields), record.data_completeness, record.content_fingerprint]);
+      const gigId = (ins as { insertId: number }).insertId;
+      await conn.query(
+        "INSERT INTO gig_versions (gig_id, version_no, change_origin, changed_by, snapshot) VALUES (?, 1, 'csv_import', ?, ?)",
+        [gigId, userId, JSON.stringify(record)]);
+      // Look-alike check: flag for a human, never merge automatically
+      const mine = toGigText(record.title, record.overview);
+      let best: { id: number; score: number } | null = null;
+      for (const k of knownText) {
+        const score = similarity(mine, k.text);
+        if (score >= threshold && (!best || score > best.score)) best = { id: k.id, score };
+      }
+      if (best) {
+        await conn.query(
+          "INSERT INTO duplicate_candidates (gig_id, matched_gig_id, match_signal, similarity) VALUES (?, ?, 'content_similarity', ?)",
+          [gigId, best.id, best.score.toFixed(4)]);
+        await conn.query("UPDATE gigs SET duplicate_state = 'suspected', duplicate_of_gig_id = ? WHERE id = ?", [best.id, gigId]);
+        counts.similar++;
+        notes.push(`line ${rowNo}: new gig ${record.external_gig_id ?? gigId} looks ${(best.score * 100).toFixed(0)}% like gig #${best.id}. Flagged as suspected duplicate.`);
+      }
+      knownText.push({ id: gigId, text: mine });
+      await commit();
+      counts.created++;
+    } catch (e) {
+      if (!root) await conn.rollback();
+      if ((e as { code?: string }).code === 'ER_DUP_ENTRY') { counts.unchanged++; }
+      else {
+        counts.failed++;
+        issues.push({ row: rowNo, severity: 'error', field: '-', message: (e as Error).message });
+        await db.query(
+          "INSERT INTO discovery_errors (run_id, source_id, stage, origin_url, error_code, message) VALUES (?, ?, 'persist', ?, 'DB_ERROR', ?)",
+          [runId, source.id, record.origin_url.slice(0, 2000), `Row ${rowNo}: ${(e as Error).message}`.slice(0, 1000)]);
+      }
+    } finally {
+      if (!root) conn.release();
+    }
+  }
+}
+
 export type ImportOptions = { dryRun?: boolean; maxRows?: number };
 
 // Reads a file from disk (used by the command line tools)
@@ -296,80 +383,7 @@ export async function importCsvText(text: string, fileName: string, sourceCode =
     if (opts.maxRows && rows.length > opts.maxRows) throw new Error(`Too many rows (${rows.length}); the limit is ${opts.maxRows} per file`);
 
     counts.total = rows.length;
-    for (let i = 0; i < rows.length; i++) {
-      const rowNo = i + 2; // line 1 is the header
-      const { record, issues: rowIssues } = buildRecord(rows[i], rowNo);
-      issues.push(...rowIssues);
-
-      if (!record) { // invalid row: log it and carry on with the next one
-        counts.failed++;
-        for (const is of rowIssues.filter((x) => x.severity === 'error')) {
-          await db.query(
-            "INSERT INTO discovery_errors (run_id, source_id, stage, origin_url, error_code, message) VALUES (?, ?, 'normalize', ?, 'VALIDATION', ?)",
-            [runId, source.id, (rows[i].origin_url ?? '').slice(0, 2000) || null, `Row ${rowNo} ${is.field}: ${is.message}`]);
-        }
-        continue;
-      }
-
-      const conn = root ?? (await pool.getConnection());
-      const commit = async () => { if (!root) await conn.commit(); };
-      try {
-        if (!root) await conn.beginTransaction();
-        const match = await findExisting(conn, source.id, record);
-        if (match) {
-          await handleKnownGig(conn, runId, match, record, counts, notes, rowNo);
-          await commit();
-          continue;
-        }
-        const [ins] = await conn.query(
-          `INSERT INTO gigs (source_id, first_run_id, last_run_id, external_gig_id, origin_url, origin_url_normalized,
-             title, track_id, payment_amount, payment_source_text, compensation_type, min_amount, max_amount, currency,
-             priority, is_featured, is_local_business, posted_at, posted_at_status, short_description, overview,
-             responsibilities, deliverables, requirements, proof_spec, missing_fields, data_completeness,
-             content_fingerprint, workflow_state, availability_status)
-           VALUES (?,?,?,?,?,?, ?,?,?,?,?,?,?,?, ?,?,?,?,?,?,?, ?,?,?,?,?,?, ?, 'discovered','needs_review')`,
-          [source.id, runId, runId, record.external_gig_id, record.origin_url, record.origin_url_normalized,
-           record.title, record.track_id, record.payment_amount, record.payment_source_text, record.compensation_type,
-           record.min_amount, record.max_amount, record.currency, record.priority, record.is_featured,
-           record.is_local_business, record.posted_at, record.posted_at_status, record.short_description, record.overview,
-           record.responsibilities, record.deliverables, record.requirements, record.proof_spec,
-           JSON.stringify(record.missing_fields), record.data_completeness, record.content_fingerprint]);
-        const gigId = (ins as { insertId: number }).insertId;
-        await conn.query(
-          "INSERT INTO gig_versions (gig_id, version_no, change_origin, changed_by, snapshot) VALUES (?, 1, 'csv_import', ?, ?)",
-          [gigId, userId, JSON.stringify(record)]);
-        // Look-alike check: flag for a human, never merge automatically
-        const mine = toGigText(record.title, record.overview);
-        let best: { id: number; score: number } | null = null;
-        for (const k of knownText) {
-          const score = similarity(mine, k.text);
-          if (score >= threshold && (!best || score > best.score)) best = { id: k.id, score };
-        }
-        if (best) {
-          await conn.query(
-            "INSERT INTO duplicate_candidates (gig_id, matched_gig_id, match_signal, similarity) VALUES (?, ?, 'content_similarity', ?)",
-            [gigId, best.id, best.score.toFixed(4)]);
-          await conn.query("UPDATE gigs SET duplicate_state = 'suspected', duplicate_of_gig_id = ? WHERE id = ?", [best.id, gigId]);
-          counts.similar++;
-          notes.push(`line ${rowNo}: new gig ${record.external_gig_id ?? gigId} looks ${(best.score * 100).toFixed(0)}% like gig #${best.id}. Flagged as suspected duplicate.`);
-        }
-        knownText.push({ id: gigId, text: mine });
-        await commit();
-        counts.created++;
-      } catch (e) {
-        if (!root) await conn.rollback();
-        if ((e as { code?: string }).code === 'ER_DUP_ENTRY') { counts.unchanged++; }
-        else {
-          counts.failed++;
-          issues.push({ row: rowNo, severity: 'error', field: '-', message: (e as Error).message });
-          await db.query(
-            "INSERT INTO discovery_errors (run_id, source_id, stage, origin_url, error_code, message) VALUES (?, ?, 'persist', ?, 'DB_ERROR', ?)",
-            [runId, source.id, record.origin_url.slice(0, 2000), `Row ${rowNo}: ${(e as Error).message}`.slice(0, 1000)]);
-        }
-      } finally {
-        if (!root) conn.release();
-      }
-    }
+    await processRows({ rows, db, root, sourceId: source.id, runId, counts, notes, issues, knownText, threshold, userId });
   } catch (e) {
     if (dry) { await finishDry(); throw e; }
     // File-level failure (unreadable file, wrong columns): record it, do not touch existing gigs
@@ -402,4 +416,18 @@ export async function importCsvText(text: string, fileName: string, sourceCode =
     [runId, userId ? 'user' : 'system', userId, JSON.stringify({ file: fileName, ...counts })]);
 
   return { dryRun: false, runId, jobId, runStatus, counts, issues, notes };
+}
+
+// Used by AI sourcing: rows in the 19-column shape go through exactly the same validation and
+// de-duplication as a CSV file. The caller owns the discovery run (created before, finished after).
+export async function ingestRows(rows: Record<string, string>[], sourceId: number, runId: number, userId: number | null = null) {
+  const counts: Counts = { total: rows.length, created: 0, unchanged: 0, updated: 0, held: 0, conflict: 0, similar: 0, failed: 0 };
+  const notes: string[] = []; const issues: Issue[] = [];
+  const [thr] = await pool.query("SELECT value FROM settings WHERE key_name = 'dedup.similarity_threshold'");
+  const threshold = Number((thr as { value: unknown }[])[0]?.value ?? 0.88);
+  const [known] = await pool.query('SELECT id, title, overview FROM gigs');
+  const knownText = (known as { id: number; title: string | null; overview: string | null }[])
+    .map((g) => ({ id: g.id, text: toGigText(g.title, g.overview) }));
+  await processRows({ rows, db: pool, root: null, sourceId, runId, counts, notes, issues, knownText, threshold, userId });
+  return { counts, notes, issues };
 }

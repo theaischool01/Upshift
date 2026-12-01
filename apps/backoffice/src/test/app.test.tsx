@@ -25,6 +25,11 @@ import csvRejected from './fixtures/csv_rejected.json';
 import csvJobs from './fixtures/csv_jobs.json';
 import csvJobDetail from './fixtures/csv_job_detail.json';
 import csvMeta from './fixtures/csv_meta.json';
+import srcProviders from './fixtures/sourcing_providers.json';
+import srcRecent from './fixtures/sourcing_recent.json';
+import srcRun from './fixtures/sourcing_run.json';
+import srcRunFailed from './fixtures/sourcing_run_failed.json';
+import srcRunFallback from './fixtures/sourcing_run_fallback.json';
 
 // These JSON files are real answers recorded from the running API, so the screens are tested against the true shapes.
 type Handler = (body: any) => { status?: number; body: unknown };
@@ -47,6 +52,11 @@ function installFetch(overrides: Record<string, Handler> = {}, who: unknown = me
     'GET /api/v1/sources': () => ({ body: sources }),
     'GET /api/v1/discovery/runs?': () => ({ body: runs }),
     'GET /api/v1/discovery/runs/1/errors': () => ({ body: runErrors }),
+    'GET /api/v1/sourcing/providers': () => ({ body: srcProviders }),
+    'GET /api/v1/sourcing/runs/19': () => ({ body: srcRun }),
+    'GET /api/v1/sourcing/runs/21': () => ({ body: srcRunFailed }),
+    'GET /api/v1/sourcing/runs/22': () => ({ body: srcRunFallback }),
+    'GET /api/v1/sourcing/runs': () => ({ body: srcRecent }),
     ...overrides,
   };
   calls = [];
@@ -405,5 +415,91 @@ describe('csv import / export', () => {
     await userEvent.click(within(row).getByRole('button', { name: 'Problems' }));
     const first = (csvJobDetail as any).error_report.find((e: any) => e.severity === 'error');
     expect(await screen.findByText(first.message, { exact: false })).toBeInTheDocument();
+  });
+});
+
+describe('find gigs with AI', () => {
+  const started = { runs: [{ provider: 'groq', label: 'Groq', runId: 19 }] };
+  const startSearch = async () => {
+    renderApp('/sourcing');
+    const box = await screen.findByRole('checkbox', { name: /Groq/ });
+    await waitFor(() => expect(box).toBeChecked()); // the configured primary provider starts ticked
+    await userEvent.click(screen.getByRole('button', { name: 'Find gigs' }));
+  };
+
+  it('starts a search with the primary provider and shows each gig with its open / closed / paused result', async () => {
+    installFetch({ 'POST /api/v1/sourcing/runs': () => ({ status: 202, body: started }) });
+    await startSearch();
+    const post = calls.find((c) => c.method === 'POST' && c.url === '/api/v1/sourcing/runs')!;
+    expect(post.body.providers).toEqual(['groq']);
+    expect(post.body.useFallback).toBe(true);
+    const panel = await screen.findByLabelText('Run 19');
+    for (const g of (srcRun as any).gigs) expect(within(panel).getByText(g.title)).toBeInTheDocument();
+    expect(within(panel).getAllByText('Open (Active)').length).toBeGreaterThan(0);
+    expect(within(panel).getAllByText('Closed (Stopped)').length).toBeGreaterThan(0);
+    expect(within(panel).getAllByText('Paused').length).toBeGreaterThan(0);
+    expect(within(panel).getAllByText('Needs review').length).toBeGreaterThan(0);
+  });
+
+  it('shows every rejected link with its reason: uncited links and unsafe (internal) links are never silently dropped', async () => {
+    installFetch({ 'POST /api/v1/sourcing/runs': () => ({ status: 202, body: started }) });
+    await startSearch();
+    expect(await screen.findByText(/UNGROUNDED_URL/)).toBeInTheDocument();
+    expect(screen.getByText(/UNSAFE_URL/)).toBeInTheDocument();
+  });
+
+  it('shows progress while a run is still working', async () => {
+    installFetch({ 'POST /api/v1/sourcing/runs': () => ({ status: 202, body: started }),
+      'GET /api/v1/sourcing/runs/19': () => ({ body: { ...srcRun, run: { ...(srcRun as any).run, status: 'running' }, stage: 'verifying', gigs: [], errors: [] } }) });
+    await startSearch();
+    expect(await screen.findByText(/Validating/)).toBeInTheDocument();
+  });
+
+  it('when the first provider fails, follows the automatic switch to the other one and shows both', async () => {
+    installFetch({ 'POST /api/v1/sourcing/runs': () => ({ status: 202, body: { runs: [{ provider: 'groq', label: 'Groq', runId: 21 }] } }) });
+    await startSearch();
+    expect(await screen.findByLabelText('Run 21')).toBeInTheDocument();
+    expect(await screen.findByText(/FALLBACK_STARTED/)).toBeInTheDocument();
+    const second = await screen.findByLabelText('Run 22');
+    expect(within(second).getAllByRole('link').length).toBeGreaterThan(0);
+  });
+
+  it('will not let anyone start a search on a provider that is not enabled or has no key', async () => {
+    const off = { ...(srcProviders as any), data: (srcProviders as any).data.map((p: any) => (p.provider === 'groq' ? { ...p, enabled: false, ready: false } : { ...p, keyConfigured: false, ready: false })) };
+    installFetch({ 'GET /api/v1/sourcing/providers': () => ({ body: off }) });
+    renderApp('/sourcing');
+    expect(await screen.findByText('not enabled')).toBeInTheDocument();
+    expect(screen.getByText('no API key on the server')).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: /Groq/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Find gigs' })).toBeDisabled();
+  });
+
+  it('explains why a search cannot start when the server refuses', async () => {
+    installFetch({ 'POST /api/v1/sourcing/runs': () => ({ status: 409, body: { error: { code: 'CANNOT_START', message: 'Groq already has a run in progress.' } } }) });
+    await startSearch();
+    expect(await screen.findByText('Groq already has a run in progress.')).toBeInTheDocument();
+  });
+
+  it('lets a publisher look but not start a search', async () => {
+    installFetch({}, { ...(me as any), role: 'publisher' });
+    renderApp('/sourcing');
+    expect(await screen.findByText(/cannot start a search/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Find gigs' })).toBeDisabled();
+  });
+});
+
+describe('review queue filters required by the FRD (source and confidence)', () => {
+  it('filters by source and by confidence level through the API', async () => {
+    installFetch();
+    renderApp('/queue');
+    await screen.findByRole('heading', { name: /review queue/i });
+    const groqSource = (sources as any).data.find((s: any) => /Groq/.test(s.name));
+    await userEvent.selectOptions(await screen.findByLabelText('Source'), String(groqSource.id));
+    await userEvent.selectOptions(screen.getByLabelText('Confidence'), 'low');
+    await waitFor(() => {
+      const url = calls.filter((c) => c.method === 'GET' && c.url.startsWith('/api/v1/gigs?')).pop()!.url;
+      expect(url).toContain(`sourceId=${groqSource.id}`);
+      expect(url).toContain('confidenceMax=0.5999');
+    });
   });
 });

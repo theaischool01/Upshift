@@ -1,0 +1,196 @@
+{
+    "run": {
+        "id": 19,
+        "source_id": 7,
+        "campaign_id": null,
+        "trigger_type": "manual",
+        "status": "partial",
+        "started_at": "2026-11-17 08:13:06.009",
+        "finished_at": "2026-11-17 08:13:06.785",
+        "found_count": 9,
+        "created_count": 7,
+        "updated_count": 0,
+        "unchanged_count": 0,
+        "duplicate_count": 0,
+        "failed_count": 2,
+        "error_summary": "2 problem(s): see the errors list",
+        "initiated_by": 1,
+        "created_at": "2026-11-17 08:13:06.009",
+        "source_code": "GROQ_SEARCH",
+        "provider": "groq"
+    },
+    "stage": "done",
+    "fallbackRunId": null,
+    "gigs": [
+        {
+            "id": 23,
+            "title": "AI Reels Editor",
+            "origin_url": "http://192.0.2.2/jobs/open-reels",
+            "track_id": "M1",
+            "workflow_state": "review_pending",
+            "availability_status": "active",
+            "verification_confidence": "1.000",
+            "last_verified_at": "2026-11-17 08:13:06.191",
+            "duplicate_state": "none",
+            "data_completeness": "complete",
+            "payment_amount": "$45 / hr",
+            "posted_at": "2026-11-01",
+            "posted_at_status": "found",
+            "is_new": 1,
+            "http_status": 200,
+            "access_restriction": "none",
+            "availability_signal": "open",
+            "verification_reasons": [
+                "Page matches the gig, says it accepts applications, and has an Apply button"
+            ]
+        },
+        {
+            "id": 24,
+            "title": "AI Application Developer",
+            "origin_url": "http://192.0.2.2/jobs/open-dev",
+            "track_id": "M4",
+            "workflow_state": "review_pending",
+            "availability_status": "active",
+            "verification_confidence": "1.000",
+            "last_verified_at": "2026-11-17 08:13:06.266",
+            "duplicate_state": "none",
+            "data_completeness": "complete",
+            "payment_amount": null,
+            "posted_at": null,
+            "posted_at_status": "not_found",
+            "is_new": 1,
+            "http_status": 200,
+            "access_restriction": "none",
+            "availability_signal": "open",
+            "verification_reasons": [
+                "Page matches the gig, says it accepts applications, and has an Apply button"
+            ]
+        },
+        {
+            "id": 25,
+            "title": "Data Annotation Specialist",
+            "origin_url": "http://192.0.2.2/jobs/closed-annotator",
+            "track_id": "M3",
+            "workflow_state": "review_pending",
+            "availability_status": "stopped",
+            "verification_confidence": "0.900",
+            "last_verified_at": "2026-11-17 08:13:06.366",
+            "duplicate_state": "none",
+            "data_completeness": "complete",
+            "payment_amount": null,
+            "posted_at": null,
+            "posted_at_status": "not_found",
+            "is_new": 1,
+            "http_status": 200,
+            "access_restriction": "none",
+            "availability_signal": "closed",
+            "verification_reasons": [
+                "The page says the opportunity is closed"
+            ]
+        },
+        {
+            "id": 26,
+            "title": "AI Growth Marketer",
+            "origin_url": "http://192.0.2.2/jobs/paused-marketer",
+            "track_id": "M5",
+            "workflow_state": "review_pending",
+            "availability_status": "paused",
+            "verification_confidence": "0.900",
+            "last_verified_at": "2026-11-17 08:13:06.470",
+            "duplicate_state": "none",
+            "data_completeness": "complete",
+            "payment_amount": null,
+            "posted_at": null,
+            "posted_at_status": "not_found",
+            "is_new": 1,
+            "http_status": 200,
+            "access_restriction": "none",
+            "availability_signal": "paused",
+            "verification_reasons": [
+                "The page says applications are paused"
+            ]
+        },
+        {
+            "id": 27,
+            "title": "AI Visual Designer",
+            "origin_url": "http://192.0.2.2/jobs/login-designer",
+            "track_id": "M2",
+            "workflow_state": "review_pending",
+            "availability_status": "needs_review",
+            "verification_confidence": "0.200",
+            "last_verified_at": "2026-11-17 08:13:06.567",
+            "duplicate_state": "none",
+            "data_completeness": "complete",
+            "payment_amount": null,
+            "posted_at": null,
+            "posted_at_status": "not_found",
+            "is_new": 1,
+            "http_status": 200,
+            "access_restriction": "login_required",
+            "availability_signal": "unclear",
+            "verification_reasons": [
+                "The page asks for login required; not bypassed"
+            ]
+        },
+        {
+            "id": 28,
+            "title": "Automation Engineer",
+            "origin_url": "http://192.0.2.2/jobs/gone",
+            "track_id": null,
+            "workflow_state": "review_pending",
+            "availability_status": "stopped",
+            "verification_confidence": "0.800",
+            "last_verified_at": "2026-11-17 08:13:06.667",
+            "duplicate_state": "none",
+            "data_completeness": "partial",
+            "payment_amount": null,
+            "posted_at": null,
+            "posted_at_status": "not_found",
+            "is_new": 1,
+            "http_status": 410,
+            "access_restriction": "none",
+            "availability_signal": "closed",
+            "verification_reasons": [
+                "The page returned HTTP 410 (removed)"
+            ]
+        },
+        {
+            "id": 29,
+            "title": "AI Support Agent Builder",
+            "origin_url": "http://192.0.2.2/jobs/redir-internal",
+            "track_id": "M6",
+            "workflow_state": "review_pending",
+            "availability_status": "needs_review",
+            "verification_confidence": "0.100",
+            "last_verified_at": "2026-11-17 08:13:06.764",
+            "duplicate_state": "none",
+            "data_completeness": "complete",
+            "payment_amount": null,
+            "posted_at": null,
+            "posted_at_status": "not_found",
+            "is_new": 1,
+            "http_status": null,
+            "access_restriction": "none",
+            "availability_signal": "unclear",
+            "verification_reasons": [
+                "Blocked for safety (port 4000 is not allowed); not fetched"
+            ]
+        }
+    ],
+    "errors": [
+        {
+            "id": 3,
+            "stage": "search",
+            "origin_url": "https://203.0.113.9/jobs/999",
+            "error_code": "UNGROUNDED_URL",
+            "message": "Rejected \"Invented Job\": its link or site was not among the sources Groq actually searched"
+        },
+        {
+            "id": 4,
+            "stage": "fetch",
+            "origin_url": "http://169.254.169.254/latest/meta-data/",
+            "error_code": "UNSAFE_URL",
+            "message": "Rejected \"Metadata Probe\": private or reserved IP address. The server only visits public web pages."
+        }
+    ]
+}

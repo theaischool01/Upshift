@@ -9,6 +9,8 @@ export default function Queue() {
   const availability = params.get('availability') ?? '';
   const track = params.get('track') ?? '';
   const duplicate = params.get('duplicate') ?? '';
+  const source = params.get('source') ?? '';
+  const confidence = params.get('confidence') ?? '';
   const q = params.get('q') ?? '';
   const page = Number(params.get('page') ?? 1);
 
@@ -18,7 +20,12 @@ export default function Queue() {
   if (track) qs.set('track', track);
   if (duplicate) qs.set('duplicate', duplicate);
   if (q) qs.set('q', q);
+  if (source) qs.set('sourceId', source);
+  if (confidence === 'high') qs.set('confidenceMin', '0.85');
+  if (confidence === 'medium') { qs.set('confidenceMin', '0.6'); qs.set('confidenceMax', '0.8499'); }
+  if (confidence === 'low') qs.set('confidenceMax', '0.5999');
 
+  const sources = useQuery({ queryKey: ['sources'], queryFn: () => api<{ data: Gig[] }>('GET', '/api/v1/sources') });
   const list = useQuery({ queryKey: ['gigs', qs.toString()], queryFn: () => api<Paged<Gig>>('GET', `/api/v1/gigs?${qs}`) });
 
   const set = (key: string, value: string) => {
@@ -50,6 +57,20 @@ export default function Queue() {
           <select value={track} onChange={(e) => set('track', e.target.value)}>
             <option value="">Any</option>
             {Object.entries(MODULES).map(([id, name]) => <option key={id} value={id}>{id} {name}</option>)}
+          </select>
+        </label>
+        <label>Source
+          <select value={source} onChange={(e) => set('source', e.target.value)}>
+            <option value="">Any</option>
+            {sources.data?.data.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+          </select>
+        </label>
+        <label>Confidence
+          <select value={confidence} onChange={(e) => set('confidence', e.target.value)}>
+            <option value="">Any</option>
+            <option value="high">High (0.85 and up)</option>
+            <option value="medium">Medium (0.60 to 0.84)</option>
+            <option value="low">Low (below 0.60)</option>
           </select>
         </label>
         <label>Duplicates

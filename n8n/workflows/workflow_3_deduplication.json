@@ -1,0 +1,52 @@
+{
+  "name": "UpShift - Workflow 3: Deduplication Engine",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "dedup-check",
+        "responseMode": "onReceived"
+      },
+      "id": "dedup-input",
+      "name": "Candidate Gig Input",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [100, 300]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT id, external_gig_id, origin_url, title FROM public.gigs WHERE (source_id = $1 AND external_gig_id = $2) OR origin_url = $3 LIMIT 1;"
+      },
+      "id": "query-duplicates",
+      "name": "Lookup Existing by ID or Canonical URL",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [340, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.id ? true : false }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "if-duplicate-found",
+      "name": "Duplicate Exists?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [560, 300]
+    }
+  ],
+  "connections": {
+    "Candidate Gig Input": {
+      "main": [[{ "node": "Lookup Existing by ID or Canonical URL", "type": "main", "index": 0 }]]
+    },
+    "Lookup Existing by ID or Canonical URL": {
+      "main": [[{ "node": "Duplicate Exists?", "type": "main", "index": 0 }]]
+    }
+  }
+}

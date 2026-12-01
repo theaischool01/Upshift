@@ -1,0 +1,56 @@
+{
+  "name": "UpShift - Workflow 2: AI Stage 1 Extraction",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "ai-stage-1",
+        "responseMode": "onReceived"
+      },
+      "id": "stage1-webhook",
+      "name": "Raw Listing Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [100, 300]
+    },
+    {
+      "parameters": {
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "method": "POST",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "=Bearer {{$env.LLM_API_KEY}}" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"llama-3.3-70b-versatile\",\n  \"response_format\": {\"type\": \"json_object\"},\n  \"messages\": [\n    {\"role\": \"system\", \"content\": \"Extract 19 CSV fields and classify into M1-M6 tracks. Autonomous agents/workflows -> M6; tools used by people -> M4.\"},\n    {\"role\": \"user\", \"content\": $json.raw_content}\n  ]\n}"
+      },
+      "id": "llm-stage1-extract",
+      "name": "LLM 19-Field Extractor & M1-M6 Classifier",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [340, 300]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO public.gigs (source_id, external_gig_id, title, track_id, payment_amount, origin_url, short_description, overview, internal_status, verification_status) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'ANALYZER_PENDING', 'ACTIVE');"
+      },
+      "id": "stage-to-analyzer-queue",
+      "name": "Stage to Analyzer Queue",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [600, 300]
+    }
+  ],
+  "connections": {
+    "Raw Listing Webhook": {
+      "main": [[{ "node": "LLM 19-Field Extractor & M1-M6 Classifier", "type": "main", "index": 0 }]]
+    },
+    "LLM 19-Field Extractor & M1-M6 Classifier": {
+      "main": [[{ "node": "Stage to Analyzer Queue", "type": "main", "index": 0 }]]
+    }
+  }
+}

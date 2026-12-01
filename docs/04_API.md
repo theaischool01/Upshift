@@ -1,6 +1,7 @@
 # API Contract (REST / JSON) – Fastify
 
 Base: `/api/v1` (authenticated, cookie JWT) · `/public/v1` (anonymous, read-only, rate-limited).
+Docs are also generated at runtime by `@fastify/swagger` → `/docs` (OpenAPI 3 from zod schemas).
 Roles: **A**dmin, **R**eviewer, **P**ublisher (admin can do everything).
 
 **Conventions** – pagination `?page=1&pageSize=25` → `{data:[], page, pageSize, total}`; errors `{error:{code,message,details?}}` with 400/401/403/404/409/422; long operations return `202 {jobId, …}`; every mutating call writes `audit_log` with actor + `request_id`.
@@ -29,6 +30,14 @@ Roles: **A**dmin, **R**eviewer, **P**ublisher (admin can do everything).
 | GET | /discovery/runs | any | filter `sourceId,status` |
 | GET | /discovery/runs/:id | any | counts: found/created/updated/unchanged/duplicate/failed, status `succeeded|partial|failed` |
 | GET | /discovery/runs/:id/errors | any | stage, error_code, url, message |
+
+## AI sourcing (Groq / Gemini)
+| Method | Path | Role | Notes |
+|---|---|---|---|
+| GET | /sourcing/providers | any | per provider: `enabled`, `keyConfigured`, `ready`, `health` (never returns keys) + `primary`, `fallback`, `maxPerRun` |
+| POST | /sourcing/runs | A,R | `{providers:['groq'\|'gemini'], moduleIds?, keywords?, limit?, useFallback?}` → `202 {runs:[{provider,runId}]}`; `409 CANNOT_START` if a source is not enabled, has no key, or already has a run in progress |
+| GET | /sourcing/runs | any | the 20 most recent AI runs |
+| GET | /sourcing/runs/:id | any | `{run, stage, fallbackRunId, gigs[], errors[]}`; `stage` is `searching\|importing\|classifying\|verifying\|done`; poll until `run.status` is not `running`. `fallbackRunId` is set when the provider failed and the other one took over. Each gig carries `availability_status` (active / paused / stopped / needs_review), confidence and the latest verification reasons |
 
 ## Gigs / review queue (REV-01…08)
 | Method | Path | Role | Notes |
