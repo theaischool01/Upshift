@@ -24,7 +24,16 @@ export default function OpportunitiesPage() {
   }, []);
 
   const filteredGigs = useMemo(() => {
+    if (selectedDoor !== 'Digital Gigs') {
+      return [];
+    }
+
     return liveGigs.filter(gig => {
+      // 0. Strictly match Digital Gigs door
+      if (gig.opportunity_door && gig.opportunity_door !== 'Digital Gigs') {
+        return false;
+      }
+
       // 1. Search filter
       if (searchQuery.trim()) {
         const query = searchQuery.toLowerCase();
@@ -57,7 +66,7 @@ export default function OpportunitiesPage() {
       }
       return new Date(b.posted_at || 0).getTime() - new Date(a.posted_at || 0).getTime();
     });
-  }, [liveGigs, searchQuery, selectedTrack, selectedLevel, selectedCompType, sortBy]);
+  }, [liveGigs, selectedDoor, searchQuery, selectedTrack, selectedLevel, selectedCompType, sortBy]);
 
   return (
     <>
@@ -239,11 +248,31 @@ export default function OpportunitiesPage() {
                   <h2>{selectedDoor}</h2>
                 </div>
                 <div className="text-xs text-gray-500 font-semibold">
-                  Showing {filteredGigs.length} {filteredGigs.length === 1 ? 'opportunity' : 'opportunities'}
+                  {selectedDoor === 'Digital Gigs'
+                    ? `Showing ${filteredGigs.length} ${filteredGigs.length === 1 ? 'opportunity' : 'opportunities'}`
+                    : 'Coming Soon'}
                 </div>
               </div>
 
-              {loading ? (
+              {selectedDoor !== 'Digital Gigs' ? (
+                <div className="bg-white border border-gray-200 rounded-2xl p-14 text-center shadow-sm">
+                  <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-700 text-2xl mb-4 border border-emerald-100">
+                    🚀
+                  </div>
+                  <h3 className="text-xl font-extrabold text-gray-900 tracking-tight">
+                    {selectedDoor} — Coming Soon
+                  </h3>
+                  <p className="text-xs text-gray-500 max-w-md mx-auto mt-2 mb-6 leading-relaxed">
+                    We&apos;re curating verified opportunities for <strong>{selectedDoor}</strong>. In the meantime, explore our active freelance opportunities under Digital Gigs.
+                  </p>
+                  <button
+                    onClick={() => setSelectedDoor('Digital Gigs')}
+                    className="button button-primary text-xs px-5 py-2.5 font-bold"
+                  >
+                    Browse Digital Gigs →
+                  </button>
+                </div>
+              ) : loading ? (
                 <div className="bg-white border border-gray-200 rounded-2xl p-12 text-center text-xs text-gray-500 font-semibold">
                   <div className="text-2xl mb-2 animate-spin inline-block">↻</div>
                   <div>Loading live verified opportunities...</div>
