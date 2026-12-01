@@ -10,5 +10,6 @@ dist/
 next-env.d.ts
 coverage/
 backup*.sql
+flowdoc/
 .DS_Store
 Thumbs.db
