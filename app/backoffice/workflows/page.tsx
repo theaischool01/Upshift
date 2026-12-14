@@ -21,7 +21,7 @@ const PIPELINES: PipelineCard[] = [
     name: '1. Multi-Source Gig Discovery & Option-B Auto-Close',
     badge: 'LIVE · Daily Cron + Manual',
     badgeStyle: 'bg-emerald-50 text-emerald-800 border-emerald-200',
-    schedule: 'Daily 06:00–06:30 UTC (16 Marketplaces via Vercel Cron /api/sources/fetch) + Manual on Sources page',
+    schedule: 'Daily 06:00–06:30 AM IST / 00:30–01:00 UTC (16 Marketplaces via Vercel Cron /api/sources/fetch) + Manual on Sources page',
     description:
       'Crawls all 17 configured sources (16 live marketplaces via Layer 1 JSON/RSS/SSR APIs + Layer 2 Puppeteer fallback, plus Source #6 Google Sheets / CSV), tracks source health anomalies, and batch-moves disappeared gigs to Recently Closed.',
     actionLabel: 'Inspect Source Health',
@@ -34,7 +34,7 @@ const PIPELINES: PipelineCard[] = [
     badgeStyle: 'bg-emerald-50 text-emerald-800 border-emerald-200',
     schedule: 'Runs inline during every source fetch & Google Sheet / CSV import',
     description:
-      'Deduplicates against Supabase by external_gig_id and origin_url, extracts the immutable 19-column CSV contract, classifies M1–M6 modules (Groq → Gemini LLM on small batches; fast structured normalizer on bulk syncs), and stages into the Analyzer Queue.',
+      'Deduplicates against Supabase by external_gig_id and origin_url, extracts the immutable 19-column CSV contract, classifies M1–M6 modules in 20-gig batches (Groq → Gemini AI rubric with weighted rules fallback), and stages into the Analyzer Queue.',
     actionLabel: 'Inspect Live Stats',
   },
   {
@@ -50,9 +50,9 @@ const PIPELINES: PipelineCard[] = [
   {
     id: 'wf4_live_gig_health',
     name: '4. Daily AI Live-Gig Health Check & Closed Sweep',
-    badge: 'LIVE · Daily Cron (03:00 UTC)',
+    badge: 'LIVE · Daily Cron (05:30 AM IST)',
     badgeStyle: 'bg-sky-50 text-sky-800 border-sky-200',
-    schedule: 'Daily at 03:00 UTC (Vercel Cron /api/gigs/health-check) + Manual Trigger',
+    schedule: 'Daily at 05:30 AM IST / 00:00 UTC (Vercel Cron /api/gigs/health-check) + Manual Trigger',
     description:
       'Visits every published LIVE gig URL across all 17 sources (HTTP + Puppeteer SPA fallback), runs Groq → Gemini availability classification (ACTIVE / PAUSED / STOPPED / NEEDS_REVIEW), logs evidence to verification_checks, and auto-moves STOPPED gigs to Recently Closed.',
     actionLabel: 'Run Live Health Check Now 🩺',

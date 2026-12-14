@@ -11,71 +11,71 @@
   "crons": [
     {
       "path": "/api/gigs/health-check",
-      "schedule": "0 3 * * *"
+      "schedule": "0 0 * * *"
     },
     {
       "path": "/api/sources/fetch?slug=micro1",
-      "schedule": "0 6 * * *"
+      "schedule": "30 0 * * *"
     },
     {
       "path": "/api/sources/fetch?slug=mercor",
-      "schedule": "2 6 * * *"
+      "schedule": "32 0 * * *"
     },
     {
       "path": "/api/sources/fetch?slug=turing",
-      "schedule": "4 6 * * *"
+      "schedule": "34 0 * * *"
     },
     {
       "path": "/api/sources/fetch?slug=aligner",
-      "schedule": "6 6 * * *"
+      "schedule": "36 0 * * *"
     },
     {
       "path": "/api/sources/fetch?slug=trainplex",
-      "schedule": "8 6 * * *"
+      "schedule": "38 0 * * *"
     },
     {
       "path": "/api/sources/fetch?slug=freelancer",
-      "schedule": "10 6 * * *"
+      "schedule": "40 0 * * *"
     },
     {
       "path": "/api/sources/fetch?slug=braintrust",
-      "schedule": "12 6 * * *"
+      "schedule": "42 0 * * *"
     },
     {
       "path": "/api/sources/fetch?slug=remoteok",
-      "schedule": "14 6 * * *"
+      "schedule": "44 0 * * *"
     },
     {
       "path": "/api/sources/fetch?slug=weworkremotely",
-      "schedule": "16 6 * * *"
+      "schedule": "46 0 * * *"
     },
     {
       "path": "/api/sources/fetch?slug=peopleperhour",
-      "schedule": "18 6 * * *"
+      "schedule": "48 0 * * *"
     },
     {
       "path": "/api/sources/fetch?slug=dribbble",
-      "schedule": "20 6 * * *"
+      "schedule": "50 0 * * *"
     },
     {
       "path": "/api/sources/fetch?slug=arcdev",
-      "schedule": "22 6 * * *"
+      "schedule": "52 0 * * *"
     },
     {
       "path": "/api/sources/fetch?slug=oneforma",
-      "schedule": "24 6 * * *"
+      "schedule": "54 0 * * *"
     },
     {
       "path": "/api/sources/fetch?slug=problogger",
-      "schedule": "26 6 * * *"
+      "schedule": "56 0 * * *"
     },
     {
       "path": "/api/sources/fetch?slug=wellfound",
-      "schedule": "28 6 * * *"
+      "schedule": "58 0 * * *"
     },
     {
       "path": "/api/sources/fetch?slug=internshala",
-      "schedule": "30 6 * * *"
+      "schedule": "0 1 * * *"
     }
   ]
 }
