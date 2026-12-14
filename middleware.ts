@@ -12,7 +12,7 @@ import {
 } from '@/lib/auth';
 
 function isAuthorizedCronRequest(request: NextRequest, pathname: string): boolean {
-  if (pathname !== '/api/sources/fetch') return false;
+  if (pathname !== '/api/sources/fetch' && pathname !== '/api/gigs/health-check') return false;
 
   const cronSecret = process.env.CRON_SECRET;
   const authHeader = request.headers.get('authorization');
@@ -107,6 +107,8 @@ export const config = {
   matcher: [
     '/backoffice/:path*',
     '/api/sources/:path*',
+    '/api/gigs/:path*',
+    '/api/ai/:path*',
     '/api/analyzer/:path*',
     '/api/reviewer/:path*',
     '/api/workflows/:path*',

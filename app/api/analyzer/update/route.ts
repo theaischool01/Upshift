@@ -83,7 +83,8 @@ export async function POST(request: NextRequest) {
         action: 'EDIT_GIG_DETAILS',
         entity_type: 'gig',
         entity_id: gigId,
-        details_json: {
+        details: {
+          title: updatedFields.title,
           updated_fields: Object.keys(edits),
         },
       });

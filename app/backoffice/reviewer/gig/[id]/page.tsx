@@ -316,9 +316,36 @@ export default function ReviewerGigDetailPage() {
       <div className="bg-white border border-gray-200 rounded-3xl p-5 shadow-sm space-y-3 text-xs">
         <div className="flex items-center justify-between pb-2 border-b border-gray-100">
           <h2 className="font-bold text-gray-900">AI Stage 1 Extraction &amp; Classification Report</h2>
-          <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-            Confidence: {((gig.latest_ai_stage1?.confidence ?? 0.95) * 100).toFixed(0)}%
-          </span>
+          <div className="flex items-center gap-2">
+            {(() => {
+              const provider = (gig.latest_ai_stage1?.result_json as any)?.provider;
+              if (provider === 'groq') {
+                return (
+                  <span className="text-[11px] font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                    Engine: Groq AI
+                  </span>
+                );
+              }
+              if (provider === 'gemini') {
+                return (
+                  <span className="text-[11px] font-bold text-sky-800 bg-sky-50 px-2 py-0.5 rounded border border-sky-200">
+                    Engine: Gemini AI
+                  </span>
+                );
+              }
+              if (provider === 'rules_fallback') {
+                return (
+                  <span className="text-[11px] font-bold text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
+                    Engine: Rules Fallback
+                  </span>
+                );
+              }
+              return null;
+            })()}
+            <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+              Confidence: {((gig.latest_ai_stage1?.confidence ?? 0.95) * 100).toFixed(0)}%
+            </span>
+          </div>
         </div>
         <div>
           <span className="text-gray-400 block font-medium">Source Extraction Quote:</span>

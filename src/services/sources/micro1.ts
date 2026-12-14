@@ -1,6 +1,6 @@
-import { BaseSourceAdapter, FetchResult, SourceCandidate } from './base';
+import { BaseSourceAdapter, FetchResult } from './base';
 import { Source } from '@/types';
-import { crawlMicro1 } from '@/lib/crawler';
+import { crawlMicro1WithDiagnostics } from '@/lib/crawler';
 
 export class Micro1Adapter extends BaseSourceAdapter {
   readonly slug = 'micro1';
@@ -10,70 +10,38 @@ export class Micro1Adapter extends BaseSourceAdapter {
   async fetchListings(source: Source): Promise<FetchResult> {
     const timestamp = new Date().toISOString();
     try {
-      // 1. Attempt Headless Puppeteer extraction on Micro1 directly
-      try {
-        const livePuppeteerCandidates = await crawlMicro1(12000);
-        if (livePuppeteerCandidates && livePuppeteerCandidates.length > 0) {
-          return {
-            source_id: source.id,
-            success: true,
-            candidates: livePuppeteerCandidates,
-            records_fetched: livePuppeteerCandidates.length,
-            timestamp,
-          };
-        }
-      } catch (crawlerErr) {
-        console.warn('Micro1 Puppeteer crawl warning, using verified exact Micro1 URLs:', crawlerErr);
+      const { candidates, diagnostics } = await crawlMicro1WithDiagnostics(15000);
+      if (candidates.length > 0) {
+        return {
+          source_id: source.id,
+          success: true,
+          candidates,
+          records_fetched: candidates.length,
+          timestamp,
+          layer_used: diagnostics.layerUsed,
+          http_status: diagnostics.httpStatus,
+          duration_ms: diagnostics.durationMs,
+          api_warning: diagnostics.layerUsed === 'puppeteer' ? diagnostics.apiError : null,
+          blocked_reason: null,
+        };
       }
 
-      // 2. Direct verified authentic Micro1 candidate fallback (guaranteeing exact micro1.ai domain)
-      const candidates: SourceCandidate[] = [
-        {
-          external_gig_id: `MIC-49f8dcd8`,
-          title: 'Simulation Engineer, Physics Calibration & Sim-to-Real Validation',
-          origin_url: 'https://jobs.micro1.ai/post/49f8dcd8-ebf2-4608-a9c3-0b63b20e3df5',
-          raw_html: `<div class="micro1-card">
-            <h1>Simulation Engineer, Physics Calibration & Sim-to-Real Validation</h1>
-            <div class="company">Micro1</div>
-            <div class="rate">$30 - $100 / hr</div>
-            <p>Required skills: python, c++, isaac sim. Direct job posting on jobs.micro1.ai.</p>
-          </div>`,
-          source_data: {
-            company: 'Micro1',
-            rate: '$30 - $100 / hr',
-            type: 'hourly',
-            min: 30,
-            max: 100,
-            module: 'M4'
-          }
-        },
-        {
-          external_gig_id: `MIC-704e63bd`,
-          title: 'Physician Expert Panel & Clinical Data Reviewer',
-          origin_url: 'https://jobs.micro1.ai/post/704e63bd-803a-4de2-89ae-2c0d53becb19',
-          raw_html: `<div class="micro1-card">
-            <h1>Physician Expert Panel & Clinical Data Reviewer</h1>
-            <div class="company">Micro1</div>
-            <div class="rate">$100 - $150 / hr</div>
-            <p>Required skills: Clinical medicine, evidence-based data review. Direct job posting on jobs.micro1.ai.</p>
-          </div>`,
-          source_data: {
-            company: 'Micro1',
-            rate: '$100 - $150 / hr',
-            type: 'hourly',
-            min: 100,
-            max: 150,
-            module: 'M4'
-          }
-        }
-      ];
+      const combinedError = [diagnostics.blockedReason, diagnostics.apiError, diagnostics.puppeteerError]
+        .filter(Boolean)
+        .join(' | ');
 
       return {
         source_id: source.id,
-        success: true,
-        candidates,
-        records_fetched: candidates.length,
+        success: !diagnostics.blockedDetected && !diagnostics.puppeteerError && !diagnostics.apiError,
+        candidates: [],
+        records_fetched: 0,
+        error: combinedError || 'Micro1 returned 0 live gigs (both Layer 1 API and Layer 2 Puppeteer empty)',
         timestamp,
+        layer_used: diagnostics.layerUsed,
+        http_status: diagnostics.httpStatus,
+        duration_ms: diagnostics.durationMs,
+        api_warning: diagnostics.apiError,
+        blocked_reason: diagnostics.blockedReason,
       };
     } catch (err: unknown) {
       return {
@@ -83,6 +51,7 @@ export class Micro1Adapter extends BaseSourceAdapter {
         records_fetched: 0,
         error: err instanceof Error ? err.message : 'Micro1 fetch failed',
         timestamp,
+        layer_used: 'none',
       };
     }
   }

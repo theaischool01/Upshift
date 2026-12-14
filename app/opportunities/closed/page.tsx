@@ -3,6 +3,8 @@ import { Navbar, Footer } from '@/components/Navbar';
 import { TRACK_MODULES } from '@/types';
 import { fetchRecentlyClosedGigs } from '@/lib/supabase';
 
+export const dynamic = 'force-dynamic';
+
 export default async function RecentlyClosedPage() {
   const closedGigs = await fetchRecentlyClosedGigs();
 
@@ -22,7 +24,7 @@ export default async function RecentlyClosedPage() {
               Recently Closed Opportunities
             </h1>
             <p className="text-gray-500 text-xs mt-1 max-w-xl">
-              These gigs were previously verified and published on UpShift, but have reached their application deadline or been marked filled by the client. Retained for 30 days for reference.
+              These gigs were previously tracked on UpShift, but are no longer accepting applications or have been removed from the client portal. Retained for 30 days for reference.
             </p>
           </div>
 

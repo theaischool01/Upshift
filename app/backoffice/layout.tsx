@@ -167,11 +167,11 @@ export default function BackofficeLayout({
               </div>
               <Link href="/backoffice/sources" className={navItemClass('/backoffice/sources')}>
                 <span>🌐</span>
-                <span>Five External Sources</span>
+                <span>Job Sources (17)</span>
               </Link>
               <Link href="/backoffice/workflows" className={navItemClass('/backoffice/workflows')}>
                 <span>⚡</span>
-                <span>n8n Workflows</span>
+                <span>Automation &amp; Jobs</span>
               </Link>
               <Link href="/backoffice/audit" className={navItemClass('/backoffice/audit')}>
                 <span>📋</span>

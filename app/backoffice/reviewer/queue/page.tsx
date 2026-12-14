@@ -3,30 +3,70 @@
 import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { appStore } from '@/lib/store';
-import { fetchAllGigs } from '@/lib/supabase';
-import { Gig } from '@/types';
+import { fetchAllGigs, fetchSources } from '@/lib/supabase';
+import { Gig, Source } from '@/types';
 
 export default function ReviewerQueuePage() {
   const [gigs, setGigs] = useState<Gig[]>([]);
+  const [sources, setSources] = useState<Source[]>([]);
   const [search, setSearch] = useState('');
   const [selectedSource, setSelectedSource] = useState('all');
   const [selectedModule, setSelectedModule] = useState('all');
   const [selectedStatus, setSelectedStatus] = useState('all');
   const [sortBy, setSortBy] = useState<'confidence_asc' | 'older_first'>('confidence_asc');
+  const [checkingLive, setCheckingLive] = useState(false);
+  const [healthSummary, setHealthSummary] = useState<any>(null);
+
+  const loadGigs = () => {
+    fetchAllGigs().then(setGigs);
+    fetchSources().then(setSources);
+  };
 
   useEffect(() => {
-    fetchAllGigs().then(setGigs);
+    loadGigs();
   }, []);
+
+  const handleRunLiveHealthCheck = async () => {
+    setCheckingLive(true);
+    setHealthSummary(null);
+    try {
+      const res = await fetch('/api/gigs/health-check', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ limit: 25, useAi: true }),
+      });
+      const data = await res.json();
+      setHealthSummary(data);
+      loadGigs();
+    } catch (err: unknown) {
+      setHealthSummary({
+        success: false,
+        error: err instanceof Error ? err.message : 'Health check failed',
+      });
+    } finally {
+      setCheckingLive(false);
+    }
+  };
 
   const queue = useMemo(() => {
     return gigs.filter(g => {
-      // Reviewer queue shows Analyzer-submitted records pending approval & flagged reviews
-      const inReviewWorkflow = [
-        'REVIEW_PENDING',
-        'APPROVED',
-        'NEEDS_REVIEW',
-        'ANALYZER_SUBMITTED',
-      ].includes(g.internal_status) || g.verification_status === 'NEEDS_REVIEW';
+      // Never leak Analyzer-stage, Closed, Archived, or Rejected gigs into Reviewer Queue
+      if (
+        g.publication_status === 'RECENTLY_CLOSED' ||
+        ['ANALYZER_PENDING', 'DRAFT', 'NEW_DISCOVERED', 'IN_ANALYSIS', 'CHANGES_REQUESTED', 'ARCHIVED', 'REJECTED'].includes(g.internal_status)
+      ) {
+        return false;
+      }
+
+      // Reviewer queue shows Analyzer-submitted records pending approval, or LIVE gigs flagged NEEDS_REVIEW by health check
+      const inReviewWorkflow =
+        [
+          'REVIEW_PENDING',
+          'APPROVED',
+          'NEEDS_REVIEW',
+          'ANALYZER_SUBMITTED',
+        ].includes(g.internal_status) ||
+        (g.publication_status === 'LIVE' && g.verification_status === 'NEEDS_REVIEW');
       if (!inReviewWorkflow) return false;
 
       if (search.trim()) {
@@ -60,10 +100,43 @@ export default function ReviewerQueuePage() {
             Gigs verified by Human Analyzers awaiting final approval and publishing. Sorted by lowest Stage 1 confidence first.
           </p>
         </div>
-        <div className="text-xs font-bold text-gray-500 bg-white border border-gray-200 px-3 py-1.5 rounded-lg shadow-sm">
-          {queue.length} Queue Items
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            onClick={handleRunLiveHealthCheck}
+            disabled={checkingLive}
+            className="text-xs font-bold px-3.5 py-2 rounded-xl bg-emerald-50 text-emerald-900 border border-emerald-300 hover:bg-emerald-100 transition"
+          >
+            {checkingLive ? 'Checking LIVE Gigs...' : 'Run AI Live-Gig Health Check 🩺'}
+          </button>
+          <div className="text-xs font-bold text-gray-500 bg-white border border-gray-200 px-3 py-1.5 rounded-lg shadow-sm">
+            {queue.length} Queue Items
+          </div>
         </div>
       </div>
+
+      {healthSummary && (
+        <div
+          className={`p-4 rounded-2xl border text-xs ${
+            healthSummary.success
+              ? 'bg-emerald-50 border-emerald-200 text-emerald-950'
+              : 'bg-rose-50 border-rose-200 text-rose-900'
+          }`}
+        >
+          {healthSummary.success ? (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <strong>🩺 AI Live-Gig Health Check:</strong> Checked {healthSummary.checkedCount} of{' '}
+                {healthSummary.totalLiveGigs} LIVE gigs · <strong>{healthSummary.activeCount}</strong> Active ·{' '}
+                <strong>{healthSummary.pausedCount}</strong> Paused ·{' '}
+                <strong>{healthSummary.stoppedClosedCount}</strong> Moved to Recently Closed ·{' '}
+                <strong>{healthSummary.needsReviewCount}</strong> Needs Review.
+              </div>
+            </div>
+          ) : (
+            <div>Health Check Error: {healthSummary.error}</div>
+          )}
+        </div>
+      )}
 
       {/* FILTERS & SORTING */}
       <div className="p-4 bg-white border border-gray-200 rounded-2xl flex flex-wrap items-center gap-3 text-xs">
@@ -80,12 +153,12 @@ export default function ReviewerQueuePage() {
           onChange={e => setSelectedSource(e.target.value)}
           className="px-3 py-2 border border-gray-300 rounded-lg bg-white focus:outline-none"
         >
-          <option value="all">All Sources</option>
-          <option value="Micro1">Micro1</option>
-          <option value="Mercor">Mercor</option>
-          <option value="Aligner">Aligner</option>
-          <option value="Trainplex">Trainplex</option>
-          <option value="Turing">Turing</option>
+          <option value="all">All Sources ({sources.length || 17})</option>
+          {sources.map((s) => (
+            <option key={s.id} value={s.name}>
+              {s.name}
+            </option>
+          ))}
         </select>
 
         <select

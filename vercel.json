@@ -3,9 +3,16 @@
   "functions": {
     "app/api/sources/fetch/route.ts": {
       "maxDuration": 60
+    },
+    "app/api/gigs/health-check/route.ts": {
+      "maxDuration": 60
     }
   },
   "crons": [
+    {
+      "path": "/api/gigs/health-check",
+      "schedule": "0 3 * * *"
+    },
     {
       "path": "/api/sources/fetch?slug=micro1",
       "schedule": "0 6 * * *"
@@ -25,6 +32,50 @@
     {
       "path": "/api/sources/fetch?slug=trainplex",
       "schedule": "8 6 * * *"
+    },
+    {
+      "path": "/api/sources/fetch?slug=freelancer",
+      "schedule": "10 6 * * *"
+    },
+    {
+      "path": "/api/sources/fetch?slug=braintrust",
+      "schedule": "12 6 * * *"
+    },
+    {
+      "path": "/api/sources/fetch?slug=remoteok",
+      "schedule": "14 6 * * *"
+    },
+    {
+      "path": "/api/sources/fetch?slug=weworkremotely",
+      "schedule": "16 6 * * *"
+    },
+    {
+      "path": "/api/sources/fetch?slug=peopleperhour",
+      "schedule": "18 6 * * *"
+    },
+    {
+      "path": "/api/sources/fetch?slug=dribbble",
+      "schedule": "20 6 * * *"
+    },
+    {
+      "path": "/api/sources/fetch?slug=arcdev",
+      "schedule": "22 6 * * *"
+    },
+    {
+      "path": "/api/sources/fetch?slug=oneforma",
+      "schedule": "24 6 * * *"
+    },
+    {
+      "path": "/api/sources/fetch?slug=problogger",
+      "schedule": "26 6 * * *"
+    },
+    {
+      "path": "/api/sources/fetch?slug=wellfound",
+      "schedule": "28 6 * * *"
+    },
+    {
+      "path": "/api/sources/fetch?slug=internshala",
+      "schedule": "30 6 * * *"
     }
   ]
 }

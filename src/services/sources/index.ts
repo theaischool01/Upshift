@@ -8,6 +8,8 @@ import { MercorAdapter } from './mercor';
 import { AlignerAdapter } from './aligner';
 import { TrainplexAdapter } from './trainplex';
 import { TuringAdapter } from './turing';
+import { GoogleSheetsAdapter } from './google_sheets';
+import { createExtendedSourceAdapters } from './extended';
 import { Source } from '@/types';
 
 class SourceRegistry {
@@ -19,6 +21,10 @@ class SourceRegistry {
     this.register(new AlignerAdapter());
     this.register(new TrainplexAdapter());
     this.register(new TuringAdapter());
+    this.register(new GoogleSheetsAdapter());
+    for (const extAdapter of createExtendedSourceAdapters()) {
+      this.register(extAdapter);
+    }
   }
 
   register(adapter: BaseSourceAdapter) {

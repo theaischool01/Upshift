@@ -200,7 +200,10 @@ export interface AiValidationRun {
   confidence: number;
   evidence: string;
   result_json: {
-    module?: TrackModuleId;
+    module?: TrackModuleId | null;
+    secondary_module?: TrackModuleId | null;
+    reason?: string;
+    codename_hint_used?: boolean;
     is_open?: boolean;
     compensation_matched?: boolean;
     source_evidence?: string;

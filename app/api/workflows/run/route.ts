@@ -1,116 +1,122 @@
 // ============================================================================
-// UPSHIFT PLATFORM: n8n Workflow Simulation & Execution API Route
+// UPSHIFT PLATFORM: Live Pipeline & Automation Diagnostics / Execution API
+// Queries real Supabase stats and triggers live AI gig health checks.
 // ============================================================================
 
 import { NextRequest, NextResponse } from 'next/server';
 import { appStore } from '@/lib/store';
-import { sourceRegistry } from '@/services/sources';
+import { fetchAllGigs, fetchSources } from '@/lib/supabase';
+import { runLiveGigHealthSweep } from '@/services/ai/gig_health';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
 
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json().catch(() => ({}));
-    const workflowId = body.workflowId as string || 'wf1_source_fetch';
-
+    const workflowId = (body.workflowId as string) || 'wf1_source_fetch';
     const timestamp = new Date().toISOString();
     let resultPayload: Record<string, unknown> = {};
 
     switch (workflowId) {
       case 'wf1_source_fetch': {
-        const sources = appStore.getSources().filter(s => s.enabled);
-        const { totalFetched, failures } = await sourceRegistry.runMultiSourceDiscovery(sources);
+        const sources = await fetchSources();
+        const enabled = sources.filter((s) => s.enabled);
+        const healthy = enabled.filter((s) => s.source_status === 'healthy').length;
+        const degraded = enabled.filter((s) => s.source_status === 'degraded').length;
+        const unavailable = enabled.filter((s) => s.source_status === 'unavailable').length;
+
         resultPayload = {
-          workflow: 'Workflow 1: Scheduled Source Fetching',
-          executedAt: timestamp,
-          sourcesProcessed: sources.length,
-          totalFetched,
-          failures,
-          status: failures.length === 0 ? 'succeeded' : 'partial',
+          pipeline: 'Pipeline 1: 17-Source Discovery & Auto-Close',
+          checkedAt: timestamp,
+          totalConfiguredSources: sources.length,
+          enabledSources: enabled.length,
+          healthBreakdown: { healthy, degraded, unavailable },
+          sources: sources.map((s) => ({
+            name: s.name,
+            slug: s.slug,
+            status: s.source_status,
+            lastFetched: s.last_fetched_at || 'Never',
+            error: s.error_details || null,
+          })),
+          status: unavailable > 0 ? 'partial' : 'succeeded',
         };
         break;
       }
 
-      case 'wf2_ai_stage1': {
-        const gigs = appStore.getGigs().filter(g => g.internal_status === 'DISCOVERED');
-        resultPayload = {
-          workflow: 'Workflow 2: AI Stage 1 Extraction & Classification',
-          executedAt: timestamp,
-          recordsProcessed: gigs.length,
-          status: 'succeeded',
-        };
-        break;
-      }
-
-      case 'wf3_deduplication': {
-        const gigs = appStore.getGigs();
-        const seenUrls = new Set<string>();
-        let duplicatesFlagged = 0;
-        for (const gig of gigs) {
-          if (seenUrls.has(gig.origin_url)) {
-            duplicatesFlagged++;
+      case 'wf2_stage1_dedup': {
+        const gigs = await fetchAllGigs();
+        const byModule: Record<string, number> = { M1: 0, M2: 0, M3: 0, M4: 0, M5: 0, M6: 0, Unclassified: 0 };
+        for (const g of gigs) {
+          if (g.track_id && byModule[g.track_id] !== undefined) {
+            byModule[g.track_id]++;
+          } else {
+            byModule.Unclassified++;
           }
-          seenUrls.add(gig.origin_url);
         }
+        const stage1Pending = gigs.filter((g) => g.internal_status === 'ANALYZER_PENDING').length;
+        const stage1Failed = gigs.filter((g) => g.internal_status === 'AI_STAGE_1_FAILED').length;
+
         resultPayload = {
-          workflow: 'Workflow 3: Deduplication Engine',
-          executedAt: timestamp,
-          totalGigsChecked: gigs.length,
-          duplicatesFlagged,
+          pipeline: 'Pipeline 2: Stage 1 Normalization & Deduplication',
+          checkedAt: timestamp,
+          totalTrackedGigs: gigs.length,
+          stagedInAnalyzerQueue: stage1Pending,
+          stage1FlaggedForReview: stage1Failed,
+          moduleDistribution: byModule,
           status: 'succeeded',
         };
         break;
       }
 
-      case 'wf4_ai_stage2': {
-        const pendingStage2 = appStore.getGigs().filter(g => g.internal_status === 'ANALYZER_SUBMITTED');
+      case 'wf3_human_publish_gate': {
+        const gigs = await fetchAllGigs();
+        const analyzerQueue = gigs.filter((g) =>
+          ['ANALYZER_PENDING', 'ANALYZER_IN_PROGRESS', 'DISCOVERED', 'ANALYZER_SUBMITTED', 'AI_STAGE_1_FAILED'].includes(
+            g.internal_status
+          )
+        ).length;
+        const reviewerQueue = gigs.filter((g) =>
+          ['REVIEW_PENDING', 'APPROVED', 'NEEDS_REVIEW'].includes(g.internal_status)
+        ).length;
+        const publishReady = gigs.filter((g) => g.publication_status === 'PUBLISH_READY').length;
+        const livePublic = gigs.filter((g) => g.publication_status === 'LIVE').length;
+        const recentlyClosed = gigs.filter((g) => g.publication_status === 'RECENTLY_CLOSED').length;
+
         resultPayload = {
-          workflow: 'Workflow 4: AI Stage 2 Verification',
-          executedAt: timestamp,
-          pendingSubmitted: pendingStage2.length,
+          pipeline: 'Pipeline 3: Human Verification & 10-Point Pre-Publish Gate',
+          checkedAt: timestamp,
+          analyzerQueueCount: analyzerQueue,
+          reviewerQueueCount: reviewerQueue,
+          publishReadyCount: publishReady,
+          livePublicGigs: livePublic,
+          recentlyClosedGigs: recentlyClosed,
           status: 'succeeded',
         };
         break;
       }
 
-      case 'wf5_pre_publish': {
-        const approvedGigs = appStore.getGigs().filter(g => g.internal_status === 'APPROVED');
-        resultPayload = {
-          workflow: 'Workflow 5: Pre-Publish Verification Gate',
-          executedAt: timestamp,
-          approvedGigsReady: approvedGigs.length,
-          status: 'succeeded',
-        };
-        break;
-      }
-
+      case 'wf4_live_gig_health':
       case 'wf6_health_sweep': {
-        // Daily health check of all LIVE gigs
-        const liveGigs = appStore.getLivePublicGigs();
-        let closedCount = 0;
-        for (const gig of liveGigs) {
-          gig.last_checked_at = timestamp;
-          // Check if gig is marked stopped
-          if (gig.verification_status === 'STOPPED') {
-            gig.publication_status = 'RECENTLY_CLOSED';
-            closedCount++;
-          }
-        }
+        const sweep = await runLiveGigHealthSweep({ limit: 25, useAi: true });
         resultPayload = {
-          workflow: 'Workflow 6: Daily Health Sweep & Closed Opportunity Sweep',
-          executedAt: timestamp,
-          liveGigsChecked: liveGigs.length,
-          movedToRecentlyClosed: closedCount,
-          status: 'succeeded',
-        };
-        break;
-      }
-
-      case 'wf7_notifications': {
-        const liveCount = appStore.getLivePublicGigs().length;
-        resultPayload = {
-          workflow: 'Workflow 7: Publication & Admin Notifications',
-          executedAt: timestamp,
-          subscriberNotificationsSent: liveCount,
-          channel: 'Configured Telegram & Webhook Dispatcher',
+          pipeline: 'Pipeline 4: Daily AI Live-Gig Health Check & Closed Sweep',
+          executedAt: sweep.checkedAt,
+          totalLiveGigs: sweep.totalLiveGigs,
+          liveGigsChecked: sweep.checkedCount,
+          activeCount: sweep.activeCount,
+          pausedCount: sweep.pausedCount,
+          movedToRecentlyClosed: sweep.stoppedClosedCount,
+          needsReviewCount: sweep.needsReviewCount,
+          verdicts: sweep.results.map((r) => ({
+            title: r.title,
+            verdict: r.new_verification_status,
+            action: r.action_taken,
+            provider: r.provider_used,
+            confidence: r.confidence,
+            evidence: r.evidence,
+          })),
           status: 'succeeded',
         };
         break;
@@ -120,7 +126,10 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ success: false, error: 'Unknown workflow identifier' }, { status: 400 });
     }
 
-    appStore.logAudit(null, 'SYSTEM', 'EXECUTE_WORKFLOW', 'workflow', workflowId, resultPayload);
+    appStore.logAudit(null, 'SYSTEM', 'EXECUTE_PIPELINE_CHECK', 'workflow', workflowId, {
+      status: resultPayload.status,
+      timestamp,
+    });
 
     return NextResponse.json({
       success: true,

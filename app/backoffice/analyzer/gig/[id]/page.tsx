@@ -250,11 +250,38 @@ export default function AnalyzerGigDetailPage() {
         <div className="lg:col-span-2 space-y-6">
           {/* AI STAGE 1 REPORT */}
           <div className="bg-white border border-gray-200 rounded-3xl p-6 shadow-sm">
-            <div className="flex items-center justify-between mb-4 pb-3 border-b border-gray-100">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-gray-100">
               <h2 className="text-sm font-bold text-gray-950">AI Stage 1 Verification Report</h2>
-              <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
-                Confidence: {((gig.latest_ai_stage1?.confidence ?? 0.95) * 100).toFixed(0)}%
-              </span>
+              <div className="flex items-center gap-2">
+                {(() => {
+                  const provider = (gig.latest_ai_stage1?.result_json as any)?.provider;
+                  if (provider === 'groq') {
+                    return (
+                      <span className="text-[11px] font-bold text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
+                        Engine: Groq AI
+                      </span>
+                    );
+                  }
+                  if (provider === 'gemini') {
+                    return (
+                      <span className="text-[11px] font-bold text-sky-800 bg-sky-50 px-2.5 py-0.5 rounded-full border border-sky-200">
+                        Engine: Gemini AI
+                      </span>
+                    );
+                  }
+                  if (provider === 'rules_fallback') {
+                    return (
+                      <span className="text-[11px] font-bold text-amber-800 bg-amber-50 px-2.5 py-0.5 rounded-full border border-amber-200">
+                        Engine: Rules Fallback
+                      </span>
+                    );
+                  }
+                  return null;
+                })()}
+                <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
+                  Confidence: {((gig.latest_ai_stage1?.confidence ?? 0.95) * 100).toFixed(0)}%
+                </span>
+              </div>
             </div>
 
             <div className="space-y-3 text-xs">
@@ -268,7 +295,9 @@ export default function AnalyzerGigDetailPage() {
               <div className="grid grid-cols-3 gap-3 pt-2">
                 <div className="p-2.5 bg-gray-50 rounded-xl">
                   <span className="text-[10px] text-gray-400 block font-medium">Assigned Module</span>
-                  <strong className="text-gray-900">{gig.track_id}</strong>
+                  <strong className={gig.track_id ? 'text-gray-900' : 'text-amber-700'}>
+                    {gig.track_id || 'Unclassified'}
+                  </strong>
                 </div>
                 <div className="p-2.5 bg-gray-50 rounded-xl">
                   <span className="text-[10px] text-gray-400 block font-medium">Availability Signal</span>

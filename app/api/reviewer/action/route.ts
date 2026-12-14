@@ -81,6 +81,19 @@ export async function POST(request: NextRequest) {
             new_publication_status: 'LIVE',
             reason: comments || 'Published by reviewer',
           });
+
+          await supabase.from('audit_logs').insert({
+            actor_id: effectiveReviewerId,
+            actor_role: 'REVIEWER',
+            action: 'PUBLISH_GIG',
+            entity_type: 'gig',
+            entity_id: gigId,
+            details: {
+              title: gig.title,
+              publication_status: 'LIVE',
+              comments: comments || 'Published by reviewer',
+            },
+          });
         } catch (err) {
           console.warn('Supabase sync warning on publish:', err);
         }
@@ -151,6 +164,20 @@ export async function POST(request: NextRequest) {
           action,
           review_status: action.toUpperCase(),
           comments: comments || '',
+        });
+
+        await supabase.from('audit_logs').insert({
+          actor_id: effectiveReviewerId,
+          actor_role: 'REVIEWER',
+          action: `REVIEWER_${String(action).toUpperCase()}`,
+          entity_type: 'gig',
+          entity_id: gigId,
+          details: {
+            title: edits?.title || gig.title,
+            new_internal_status: newInternalStatus,
+            new_publication_status: newPubStatus,
+            comments: comments || '',
+          },
         });
       } catch (err) {
         console.warn('Supabase sync warning on reviewer action:', err);

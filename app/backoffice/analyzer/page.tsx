@@ -13,14 +13,29 @@ export default function AnalyzerDashboard() {
     fetchAllGigs().then(setGigs);
   }, []);
 
-  const totalDiscovered = gigs.length;
-  const pendingTasks = gigs.filter(g => ['ANALYZER_PENDING', 'ANALYZER_IN_PROGRESS', 'DISCOVERED'].includes(g.internal_status)).length;
-  const stage1Passed = gigs.filter(g => g.latest_ai_stage1?.status === 'passed').length;
-  const stage1NeedsReview = gigs.filter(g => g.latest_ai_stage1?.status === 'needs_review' || g.verification_status === 'NEEDS_REVIEW').length;
-  const submittedToReviewer = gigs.filter(g => ['ANALYZER_SUBMITTED', 'REVIEW_PENDING', 'APPROVED', 'PUBLISHED'].includes(g.internal_status)).length;
-  const blockedTasks = gigs.filter(g => g.internal_status === 'BLOCKED' || g.internal_status === 'REJECTED').length;
+  const activeGigs = gigs.filter(g => g.publication_status !== 'RECENTLY_CLOSED' && g.internal_status !== 'ARCHIVED');
+  const totalDiscovered = activeGigs.length;
+  const pendingTasks = activeGigs.filter(g =>
+    ['ANALYZER_PENDING', 'ANALYZER_IN_PROGRESS', 'DISCOVERED', 'AI_STAGE_1_FAILED'].includes(g.internal_status)
+  ).length;
+  const stage1Passed = activeGigs.filter(g => g.latest_ai_stage1?.status === 'passed').length;
+  const stage1NeedsReview = activeGigs.filter(
+    g => g.latest_ai_stage1?.status === 'needs_review' || g.verification_status === 'NEEDS_REVIEW'
+  ).length;
+  const submittedToReviewer = activeGigs.filter(g =>
+    ['ANALYZER_SUBMITTED', 'REVIEW_PENDING', 'APPROVED', 'PUBLISHED'].includes(g.internal_status)
+  ).length;
+  const closedOrBlockedTasks = gigs.filter(
+    g =>
+      g.publication_status === 'RECENTLY_CLOSED' ||
+      g.internal_status === 'ARCHIVED' ||
+      g.internal_status === 'BLOCKED' ||
+      g.internal_status === 'REJECTED'
+  ).length;
 
-  const queuePreview = gigs.filter(g => ['ANALYZER_PENDING', 'DISCOVERED'].includes(g.internal_status)).slice(0, 5);
+  const queuePreview = activeGigs
+    .filter(g => ['ANALYZER_PENDING', 'ANALYZER_IN_PROGRESS', 'DISCOVERED', 'AI_STAGE_1_FAILED'].includes(g.internal_status))
+    .slice(0, 5);
 
   return (
     <div className="space-y-8">
@@ -43,9 +58,9 @@ export default function AnalyzerDashboard() {
       {/* METRIC CARDS */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
         <div className="p-4 bg-white border border-gray-200 rounded-2xl">
-          <div className="text-xs text-gray-400 font-semibold mb-1">Total Discovered</div>
+          <div className="text-xs text-gray-400 font-semibold mb-1">Active Discovered</div>
           <div className="text-2xl font-black text-gray-900">{totalDiscovered}</div>
-          <div className="text-[11px] text-gray-500 mt-1">Across 5 sources</div>
+          <div className="text-[11px] text-gray-500 mt-1">Across 17 sources</div>
         </div>
 
         <div className="p-4 bg-white border border-amber-200 rounded-2xl bg-amber-50/20">
@@ -73,9 +88,9 @@ export default function AnalyzerDashboard() {
         </div>
 
         <div className="p-4 bg-white border border-rose-200 rounded-2xl bg-rose-50/20">
-          <div className="text-xs text-rose-700 font-semibold mb-1">Failed / Blocked</div>
-          <div className="text-2xl font-black text-rose-800">{blockedTasks}</div>
-          <div className="text-[11px] text-rose-600 mt-1">Closed or duplicates</div>
+          <div className="text-xs text-rose-700 font-semibold mb-1">Closed / Archived</div>
+          <div className="text-2xl font-black text-rose-800">{closedOrBlockedTasks}</div>
+          <div className="text-[11px] text-rose-600 mt-1">Recently closed or blocked</div>
         </div>
       </div>
 

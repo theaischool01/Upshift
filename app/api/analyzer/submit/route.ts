@@ -138,7 +138,8 @@ export async function POST(request: NextRequest) {
           action: 'SUBMIT_TO_REVIEWER',
           entity_type: 'gig',
           entity_id: gig.id,
-          details_json: {
+          details: {
+            title: gig.title,
             referral_id: referral.referral_id,
             referral_requirement: referral.referral_requirement,
             routed_to: 'REVIEW_PENDING',

@@ -13,16 +13,25 @@ export default function ReviewerDashboard() {
     fetchAllGigs().then(setGigs);
   }, []);
 
-  const totalReviewPending = gigs.filter(g => ['REVIEW_PENDING', 'ANALYZER_SUBMITTED'].includes(g.internal_status)).length;
-  const analyzerSubmitted = gigs.filter(g => Boolean(g.referral_record)).length;
-  const needsManualReview = gigs.filter(g => g.verification_status === 'NEEDS_REVIEW').length;
-  const approved = gigs.filter(g => g.internal_status === 'APPROVED' || g.publication_status === 'PUBLISH_READY').length;
+  const isReviewerEligible = (g: Gig) =>
+    g.publication_status !== 'RECENTLY_CLOSED' &&
+    !['ANALYZER_PENDING', 'DRAFT', 'NEW_DISCOVERED', 'IN_ANALYSIS', 'CHANGES_REQUESTED', 'ARCHIVED', 'REJECTED'].includes(g.internal_status);
+
+  const totalReviewPending = gigs.filter(g => isReviewerEligible(g) && ['REVIEW_PENDING', 'ANALYZER_SUBMITTED'].includes(g.internal_status)).length;
+  const analyzerSubmitted = gigs.filter(g => isReviewerEligible(g) && Boolean(g.referral_record)).length;
+  const needsManualReview = gigs.filter(g => isReviewerEligible(g) && g.verification_status === 'NEEDS_REVIEW').length;
+  const approved = gigs.filter(g => isReviewerEligible(g) && (g.internal_status === 'APPROVED' || g.publication_status === 'PUBLISH_READY')).length;
   const publishedLive = gigs.filter(g => g.publication_status === 'LIVE').length;
   const rejected = gigs.filter(g => g.internal_status === 'REJECTED').length;
-  const paused = gigs.filter(g => g.verification_status === 'PAUSED').length;
-  const stopped = gigs.filter(g => g.verification_status === 'STOPPED').length;
+  const paused = gigs.filter(g => g.publication_status !== 'RECENTLY_CLOSED' && g.verification_status === 'PAUSED').length;
+  const stopped = gigs.filter(g => g.verification_status === 'STOPPED' || g.publication_status === 'RECENTLY_CLOSED').length;
 
-  const queuePreview = gigs.filter(g => ['REVIEW_PENDING', 'APPROVED', 'ANALYZER_SUBMITTED'].includes(g.internal_status) || g.verification_status === 'NEEDS_REVIEW').slice(0, 5);
+  const queuePreview = gigs.filter(
+    g =>
+      isReviewerEligible(g) &&
+      (['REVIEW_PENDING', 'APPROVED', 'NEEDS_REVIEW', 'ANALYZER_SUBMITTED'].includes(g.internal_status) ||
+        (g.publication_status === 'LIVE' && g.verification_status === 'NEEDS_REVIEW'))
+  ).slice(0, 5);
 
   return (
     <div className="space-y-8">

@@ -1,6 +1,6 @@
-import { BaseSourceAdapter, FetchResult, SourceCandidate } from './base';
+import { BaseSourceAdapter, FetchResult } from './base';
 import { Source } from '@/types';
-import { crawlTrainplex } from '@/lib/crawler';
+import { crawlTrainplexWithDiagnostics } from '@/lib/crawler';
 
 export class TrainplexAdapter extends BaseSourceAdapter {
   readonly slug = 'trainplex';
@@ -10,43 +10,38 @@ export class TrainplexAdapter extends BaseSourceAdapter {
   async fetchListings(source: Source): Promise<FetchResult> {
     const timestamp = new Date().toISOString();
     try {
-      // Crawl TrainPlex's live freelance AI Trainers portal (https://trainplex.in/ai-trainers)
-      try {
-        const liveTrainerGigs = await crawlTrainplex(15000);
-        if (liveTrainerGigs && liveTrainerGigs.length > 0) {
-          return {
-            source_id: source.id,
-            success: true,
-            candidates: liveTrainerGigs,
-            records_fetched: liveTrainerGigs.length,
-            timestamp,
-          };
-        }
-      } catch (crawlerErr) {
-        console.warn('TrainPlex Puppeteer crawl warning, using verified AI Trainer tracks:', crawlerErr);
+      const { candidates, diagnostics } = await crawlTrainplexWithDiagnostics(15000);
+      if (candidates.length > 0) {
+        return {
+          source_id: source.id,
+          success: true,
+          candidates,
+          records_fetched: candidates.length,
+          timestamp,
+          layer_used: diagnostics.layerUsed,
+          http_status: diagnostics.httpStatus,
+          duration_ms: diagnostics.durationMs,
+          api_warning: diagnostics.layerUsed === 'puppeteer' ? diagnostics.apiError : null,
+          blocked_reason: null,
+        };
       }
 
-      const candidates: SourceCandidate[] = [
-        {
-          external_gig_id: 'TRN-ai-trainer-bronze-rlhf',
-          title: 'AI Trainer — Indian Language RLHF & Annotation (Bronze Entry Track)',
-          origin_url: 'https://trainplex.in/ai-trainers',
-          raw_html: `<div class="trainplex-gig">
-            <h1>AI Trainer — Indian Language RLHF & Annotation (Bronze Entry Track)</h1>
-            <div class="company">TrainPlex</div>
-            <div class="rate">₹8,000 - ₹15,000 / month</div>
-            <p>Work from home training AI in 22 Indian languages with weekly payouts on TrainPlex.</p>
-          </div>`,
-          source_data: { company: 'TrainPlex', rate: '₹8K - ₹15K / month', type: 'monthly', min: 8000, max: 15000, module: 'M3' },
-        },
-      ];
+      const combinedError = [diagnostics.blockedReason, diagnostics.apiError, diagnostics.puppeteerError]
+        .filter(Boolean)
+        .join(' | ');
 
       return {
         source_id: source.id,
-        success: true,
-        candidates,
-        records_fetched: candidates.length,
+        success: !diagnostics.blockedDetected && !diagnostics.puppeteerError && !diagnostics.apiError,
+        candidates: [],
+        records_fetched: 0,
+        error: combinedError || 'TrainPlex AI Trainers portal appears closed or layout changed (0 tracks detected)',
         timestamp,
+        layer_used: diagnostics.layerUsed,
+        http_status: diagnostics.httpStatus,
+        duration_ms: diagnostics.durationMs,
+        api_warning: diagnostics.apiError,
+        blocked_reason: diagnostics.blockedReason,
       };
     } catch (err: unknown) {
       return {
@@ -56,6 +51,7 @@ export class TrainplexAdapter extends BaseSourceAdapter {
         records_fetched: 0,
         error: err instanceof Error ? err.message : 'TrainPlex fetch failed',
         timestamp,
+        layer_used: 'none',
       };
     }
   }

@@ -5,6 +5,8 @@
 import {
   Gig,
   Source,
+  SourceFetchLog,
+  SourceStatus,
   UserProfile,
   AiValidationRun,
   ReferralRecord,
@@ -134,6 +136,210 @@ export const INITIAL_SOURCES: Source[] = [
     rate_limit_per_min: 10,
     last_fetched_at: new Date().toISOString(),
     last_successful_run: new Date().toISOString(),
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  },
+  {
+    id: 'b0000000-0000-0000-0000-000000000006',
+    name: 'Google Sheets / CSV',
+    slug: 'google_sheets',
+    base_url: 'https://docs.google.com/spreadsheets',
+    source_type: 'admin_csv_sheet',
+    access_method: 'public_page',
+    referral_url: null,
+    referral_terms: 'Admin-curated gigs imported via Google Sheets URL or CSV upload (Source 6).',
+    enabled: true,
+    source_status: 'healthy',
+    rate_limit_per_min: 30,
+    last_fetched_at: null,
+    last_successful_run: null,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  },
+  {
+    id: 'b0000000-0000-0000-0000-000000000007',
+    name: 'Freelancer.com',
+    slug: 'freelancer',
+    base_url: 'https://www.freelancer.com/jobs/',
+    source_type: 'freelance_marketplace',
+    access_method: 'official_api',
+    referral_url: null,
+    referral_terms: 'Direct active freelance projects via Freelancer.com public API across M1-M6.',
+    enabled: true,
+    source_status: 'healthy',
+    rate_limit_per_min: 30,
+    last_fetched_at: null,
+    last_successful_run: null,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  },
+  {
+    id: 'b0000000-0000-0000-0000-000000000008',
+    name: 'Braintrust',
+    slug: 'braintrust',
+    base_url: 'https://app.usebraintrust.com/jobs',
+    source_type: 'freelance_marketplace',
+    access_method: 'official_api',
+    referral_url: null,
+    referral_terms: 'Freelance tech, AI training, design & growth contracts via Braintrust public jobs API.',
+    enabled: true,
+    source_status: 'healthy',
+    rate_limit_per_min: 20,
+    last_fetched_at: null,
+    last_successful_run: null,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  },
+  {
+    id: 'b0000000-0000-0000-0000-000000000009',
+    name: 'RemoteOK',
+    slug: 'remoteok',
+    base_url: 'https://remoteok.com/',
+    source_type: 'remote_job_board',
+    access_method: 'official_api',
+    referral_url: null,
+    referral_terms: 'Live remote engineering, design, marketing & AI roles via RemoteOK JSON API.',
+    enabled: true,
+    source_status: 'healthy',
+    rate_limit_per_min: 20,
+    last_fetched_at: null,
+    last_successful_run: null,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  },
+  {
+    id: 'b0000000-0000-0000-0000-000000000010',
+    name: 'We Work Remotely',
+    slug: 'weworkremotely',
+    base_url: 'https://weworkremotely.com/',
+    source_type: 'remote_job_board',
+    access_method: 'public_rss',
+    referral_url: null,
+    referral_terms: 'Live remote programming, design, marketing & sales listings via official RSS feed.',
+    enabled: true,
+    source_status: 'healthy',
+    rate_limit_per_min: 20,
+    last_fetched_at: null,
+    last_successful_run: null,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  },
+  {
+    id: 'b0000000-0000-0000-0000-000000000011',
+    name: 'PeoplePerHour',
+    slug: 'peopleperhour',
+    base_url: 'https://www.peopleperhour.com/freelance-jobs',
+    source_type: 'freelance_marketplace',
+    access_method: 'public_page',
+    referral_url: null,
+    referral_terms: 'Live hourly & fixed-price freelance projects across video, design, dev & marketing.',
+    enabled: true,
+    source_status: 'healthy',
+    rate_limit_per_min: 15,
+    last_fetched_at: null,
+    last_successful_run: null,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  },
+  {
+    id: 'b0000000-0000-0000-0000-000000000012',
+    name: 'Dribbble Jobs',
+    slug: 'dribbble',
+    base_url: 'https://dribbble.com/jobs',
+    source_type: 'design_job_board',
+    access_method: 'public_page',
+    referral_url: null,
+    referral_terms: 'Brand design, UI/UX, product design & creative gigs for M2 Visual Forge.',
+    enabled: true,
+    source_status: 'healthy',
+    rate_limit_per_min: 15,
+    last_fetched_at: null,
+    last_successful_run: null,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  },
+  {
+    id: 'b0000000-0000-0000-0000-000000000013',
+    name: 'Arc.dev',
+    slug: 'arcdev',
+    base_url: 'https://arc.dev/remote-jobs',
+    source_type: 'remote_tech_board',
+    access_method: 'public_page',
+    referral_url: null,
+    referral_terms: 'Remote contract & full-stack engineering / AI developer roles via Arc.dev.',
+    enabled: true,
+    source_status: 'healthy',
+    rate_limit_per_min: 15,
+    last_fetched_at: null,
+    last_successful_run: null,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  },
+  {
+    id: 'b0000000-0000-0000-0000-000000000014',
+    name: 'RWS / OneForma',
+    slug: 'oneforma',
+    base_url: 'https://www.oneforma.com/projects/',
+    source_type: 'ai_data_marketplace',
+    access_method: 'public_page',
+    referral_url: null,
+    referral_terms: 'AI/ML training, annotation, audio & multilingual data projects via OneForma.',
+    enabled: true,
+    source_status: 'healthy',
+    rate_limit_per_min: 15,
+    last_fetched_at: null,
+    last_successful_run: null,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  },
+  {
+    id: 'b0000000-0000-0000-0000-000000000015',
+    name: 'ProBlogger Jobs',
+    slug: 'problogger',
+    base_url: 'https://problogger.com/jobs/',
+    source_type: 'content_job_board',
+    access_method: 'public_page',
+    referral_url: null,
+    referral_terms: 'Remote freelance writing, SEO content & AI prompt creation roles.',
+    enabled: true,
+    source_status: 'healthy',
+    rate_limit_per_min: 15,
+    last_fetched_at: null,
+    last_successful_run: null,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  },
+  {
+    id: 'b0000000-0000-0000-0000-000000000016',
+    name: 'Wellfound',
+    slug: 'wellfound',
+    base_url: 'https://wellfound.com/jobs',
+    source_type: 'startup_job_board',
+    access_method: 'public_page',
+    referral_url: null,
+    referral_terms: 'Remote startup engineering, design & growth roles via Wellfound.',
+    enabled: true,
+    source_status: 'healthy',
+    rate_limit_per_min: 15,
+    last_fetched_at: null,
+    last_successful_run: null,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  },
+  {
+    id: 'b0000000-0000-0000-0000-000000000017',
+    name: 'Internshala (WFH)',
+    slug: 'internshala',
+    base_url: 'https://internshala.com/internships/work-from-home-internships/',
+    source_type: 'remote_projects_board',
+    access_method: 'public_page',
+    referral_url: null,
+    referral_terms: 'Work-from-home & part-time Indian project roles across content, video, dev & AI.',
+    enabled: true,
+    source_status: 'healthy',
+    rate_limit_per_min: 15,
+    last_fetched_at: null,
+    last_successful_run: null,
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
   },
@@ -522,6 +728,7 @@ class AppStore {
   private reviews: ReviewRecord[] = [];
   private auditLogs: AuditLog[] = [];
   private clicks: GigClick[] = [];
+  private sourceFetchLogs: SourceFetchLog[] = [];
 
   constructor() {
     this.enrichGigs();
@@ -582,6 +789,51 @@ class AppStore {
       this.logAudit(null, 'ADMIN', 'TOGGLE_SOURCE', 'source', id, { enabled });
     }
     return source;
+  }
+
+  updateSourceHealth(
+    id: string,
+    patch: {
+      source_status: SourceStatus;
+      error_details: string | null;
+      last_fetched_at: string;
+      last_successful_run?: string | null;
+      settings_json?: Record<string, unknown>;
+    }
+  ): Source | undefined {
+    const source = this.sources.find(s => s.id === id);
+    if (source) {
+      source.source_status = patch.source_status;
+      source.error_details = patch.error_details;
+      source.last_fetched_at = patch.last_fetched_at;
+      if (patch.last_successful_run !== undefined) {
+        source.last_successful_run = patch.last_successful_run;
+      }
+      if (patch.settings_json !== undefined) {
+        source.settings_json = patch.settings_json;
+      }
+      source.updated_at = patch.last_fetched_at;
+    }
+    return source;
+  }
+
+  recordSourceFetchLog(log: Omit<SourceFetchLog, 'id'>): SourceFetchLog {
+    const entry: SourceFetchLog = {
+      ...log,
+      id: `sfl-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    };
+    this.sourceFetchLogs.unshift(entry);
+    if (this.sourceFetchLogs.length > 100) {
+      this.sourceFetchLogs.length = 100;
+    }
+    return entry;
+  }
+
+  getSourceFetchLogs(sourceId?: string): SourceFetchLog[] {
+    if (sourceId) {
+      return this.sourceFetchLogs.filter(l => l.source_id === sourceId);
+    }
+    return [...this.sourceFetchLogs];
   }
 
   // Gigs

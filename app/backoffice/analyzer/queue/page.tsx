@@ -3,25 +3,86 @@
 import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { appStore } from '@/lib/store';
-import { fetchAllGigs } from '@/lib/supabase';
-import { Gig } from '@/types';
+import { fetchAllGigs, fetchSources } from '@/lib/supabase';
+import { Gig, Source } from '@/types';
+
+function getGigAiProvider(gig: Gig): 'groq' | 'gemini' | 'rules_fallback' | 'unknown' {
+  const p = (gig.latest_ai_stage1?.result_json as any)?.provider;
+  if (p === 'groq' || p === 'gemini' || p === 'rules_fallback') return p;
+  const ev = gig.latest_ai_stage1?.evidence || '';
+  if (ev.startsWith('[Groq AI]')) return 'groq';
+  if (ev.startsWith('[Gemini AI]')) return 'gemini';
+  if (ev.startsWith('[Rubric Rules]')) return 'rules_fallback';
+  return 'unknown';
+}
 
 export default function AnalyzerQueuePage() {
   const [gigs, setGigs] = useState<Gig[]>([]);
+  const [sources, setSources] = useState<Source[]>([]);
   const [search, setSearch] = useState('');
   const [selectedSource, setSelectedSource] = useState('all');
   const [selectedModule, setSelectedModule] = useState('all');
+  const [selectedProvider, setSelectedProvider] = useState('all');
+  const [reclassifying, setReclassifying] = useState(false);
+  const [reclassifyReport, setReclassifyReport] = useState<any>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const PAGE_SIZE = 50;
+
+  const loadData = () => {
+    fetchAllGigs().then(setGigs);
+    fetchSources().then(setSources);
+  };
 
   useEffect(() => {
-    fetchAllGigs().then(setGigs);
+    loadData();
   }, []);
 
-  const queue = useMemo(() => {
-    return gigs.filter(g => {
-      // Analyzer sees discovered, pending, and in-progress gigs
-      const isAnalyzerQueue = ['ANALYZER_PENDING', 'ANALYZER_IN_PROGRESS', 'DISCOVERED', 'ANALYZER_SUBMITTED'].includes(g.internal_status);
-      if (!isAnalyzerQueue) return false;
+  const analyzerGigs = useMemo(() => {
+    return gigs.filter(g =>
+      [
+        'ANALYZER_PENDING',
+        'ANALYZER_IN_PROGRESS',
+        'DISCOVERED',
+        'ANALYZER_SUBMITTED',
+        'AI_STAGE_1_FAILED',
+      ].includes(g.internal_status)
+    );
+  }, [gigs]);
 
+  const fallbackCount = useMemo(() => {
+    return analyzerGigs.filter(g => {
+      if (selectedSource !== 'all' && g.source_name !== selectedSource) return false;
+      return getGigAiProvider(g) === 'rules_fallback';
+    }).length;
+  }, [analyzerGigs, selectedSource]);
+
+  const handleReclassifyFallback = async () => {
+    setReclassifying(true);
+    setReclassifyReport(null);
+    try {
+      const res = await fetch('/api/ai/reclassify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          limit: 60,
+          sourceName: selectedSource !== 'all' ? selectedSource : undefined,
+        }),
+      });
+      const data = await res.json();
+      setReclassifyReport(data);
+      loadData();
+    } catch (err: unknown) {
+      setReclassifyReport({
+        success: false,
+        error: err instanceof Error ? err.message : 'Failed to re-classify gigs',
+      });
+    } finally {
+      setReclassifying(false);
+    }
+  };
+
+  const queue = useMemo(() => {
+    return analyzerGigs.filter(g => {
       if (search.trim()) {
         const q = search.toLowerCase();
         if (!g.title.toLowerCase().includes(q) && !g.company.toLowerCase().includes(q) && !g.external_gig_id.toLowerCase().includes(q)) {
@@ -30,11 +91,26 @@ export default function AnalyzerQueuePage() {
       }
 
       if (selectedSource !== 'all' && g.source_name !== selectedSource) return false;
-      if (selectedModule !== 'all' && g.track_id !== selectedModule) return false;
+      if (selectedModule === 'UNCLASSIFIED') {
+        if (g.track_id) return false;
+      } else if (selectedModule !== 'all' && g.track_id !== selectedModule) {
+        return false;
+      }
+      if (selectedProvider !== 'all' && getGigAiProvider(g) !== selectedProvider) {
+        return false;
+      }
 
       return true;
     });
-  }, [gigs, search, selectedSource, selectedModule]);
+  }, [analyzerGigs, search, selectedSource, selectedModule, selectedProvider]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search, selectedSource, selectedModule, selectedProvider]);
+
+  const totalPages = Math.max(1, Math.ceil(queue.length / PAGE_SIZE));
+  const startIdx = (currentPage - 1) * PAGE_SIZE;
+  const paginatedQueue = queue.slice(startIdx, startIdx + PAGE_SIZE);
 
   return (
     <div className="space-y-6">
@@ -45,10 +121,56 @@ export default function AnalyzerQueuePage() {
             Gigs discovered from external boards that passed Stage 1 AI extraction. Open external portal and record affiliate/referral attribution.
           </p>
         </div>
-        <div className="text-xs font-bold text-gray-500 bg-white border border-gray-200 px-3 py-1.5 rounded-lg shadow-sm">
-          {queue.length} Queue Items
+        <div className="flex flex-wrap items-center gap-2.5">
+          {fallbackCount > 0 && (
+            <button
+              type="button"
+              onClick={handleReclassifyFallback}
+              disabled={reclassifying}
+              className="text-xs font-bold px-3.5 py-2 rounded-xl bg-amber-50 text-amber-950 border border-amber-300 hover:bg-amber-100 disabled:opacity-50 transition shadow-sm"
+            >
+              {reclassifying
+                ? 'Re-classifying with Groq / Gemini...'
+                : `Re-classify Fallback with AI (${fallbackCount}) ✨`}
+            </button>
+          )}
+          <div className="text-xs font-bold text-gray-500 bg-white border border-gray-200 px-3 py-1.5 rounded-lg shadow-sm">
+            {queue.length} Queue Items
+          </div>
         </div>
       </div>
+
+      {reclassifyReport && (
+        <div
+          className={`p-4 rounded-2xl border text-xs ${
+            reclassifyReport.success
+              ? reclassifyReport.upgradedCount > 0
+                ? 'bg-emerald-50 border-emerald-200 text-emerald-950'
+                : 'bg-amber-50 border-amber-300 text-amber-950'
+              : 'bg-rose-50 border-rose-200 text-rose-900'
+          }`}
+        >
+          {reclassifyReport.success ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <strong>✨ AI Re-classification:</strong>
+              <span>
+                Processed {reclassifyReport.processedCount} gigs · Upgraded{' '}
+                <strong>{reclassifyReport.upgradedCount}</strong> with live AI (Groq:{' '}
+                <strong>{reclassifyReport.aiProviderBreakdown?.groq || 0}</strong>, Gemini:{' '}
+                <strong>{reclassifyReport.aiProviderBreakdown?.gemini || 0}</strong>)
+                {reclassifyReport.stillFallbackCount > 0
+                  ? ` · ${reclassifyReport.stillFallbackCount} still rate-limited (try again in 1–2 min)`
+                  : ''}
+                {reclassifyReport.remainingFallbackCount > 0
+                  ? ` · ${reclassifyReport.remainingFallbackCount} fallback gigs remaining`
+                  : ' · All fallback gigs upgraded!'}
+              </span>
+            </div>
+          ) : (
+            <div>Re-classification Error: {reclassifyReport.error}</div>
+          )}
+        </div>
+      )}
 
       {/* FILTER BAR */}
       <div className="p-4 bg-white border border-gray-200 rounded-2xl flex flex-wrap items-center gap-3 text-xs">
@@ -65,12 +187,12 @@ export default function AnalyzerQueuePage() {
           onChange={e => setSelectedSource(e.target.value)}
           className="px-3 py-2 border border-gray-300 rounded-lg bg-white focus:outline-none"
         >
-          <option value="all">All Sources (5)</option>
-          <option value="Micro1">Micro1</option>
-          <option value="Mercor">Mercor</option>
-          <option value="Aligner">Aligner</option>
-          <option value="Trainplex">Trainplex</option>
-          <option value="Turing">Turing</option>
+          <option value="all">All Sources ({sources.length || 17})</option>
+          {sources.map((s) => (
+            <option key={s.id} value={s.name}>
+              {s.name}
+            </option>
+          ))}
         </select>
 
         <select
@@ -85,14 +207,27 @@ export default function AnalyzerQueuePage() {
           <option value="M4">M4 · Vibe Coding</option>
           <option value="M5">M5 · Brand Buzz</option>
           <option value="M6">M6 · Agentic Handle</option>
+          <option value="UNCLASSIFIED">Unclassified (Needs Review)</option>
         </select>
 
-        {(search || selectedSource !== 'all' || selectedModule !== 'all') && (
+        <select
+          value={selectedProvider}
+          onChange={e => setSelectedProvider(e.target.value)}
+          className="px-3 py-2 border border-gray-300 rounded-lg bg-white focus:outline-none"
+        >
+          <option value="all">All AI Engines</option>
+          <option value="groq">Groq AI</option>
+          <option value="gemini">Gemini AI</option>
+          <option value="rules_fallback">Rules Fallback</option>
+        </select>
+
+        {(search || selectedSource !== 'all' || selectedModule !== 'all' || selectedProvider !== 'all') && (
           <button
             onClick={() => {
               setSearch('');
               setSelectedSource('all');
               setSelectedModule('all');
+              setSelectedProvider('all');
             }}
             className="text-emerald-800 font-bold hover:underline"
           >
@@ -118,14 +253,14 @@ export default function AnalyzerQueuePage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
-              {queue.length === 0 ? (
+              {paginatedQueue.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="py-12 text-center text-gray-400">
                     No gigs match current filter criteria.
                   </td>
                 </tr>
               ) : (
-                queue.map(gig => {
+                paginatedQueue.map(gig => {
                   const isSubmitted = gig.internal_status === 'ANALYZER_SUBMITTED';
 
                   return (
@@ -147,9 +282,22 @@ export default function AnalyzerQueuePage() {
                       </td>
 
                       <td className="py-3.5 px-4">
-                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
-                          {gig.track_id}
-                        </span>
+                        <div className="flex flex-wrap items-center gap-1">
+                          {gig.track_id ? (
+                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                              {gig.track_id}
+                            </span>
+                          ) : (
+                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                              Unclassified
+                            </span>
+                          )}
+                          {Boolean((gig.latest_ai_stage1?.result_json as any)?.secondary_module) && (
+                            <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
+                              +{(gig.latest_ai_stage1?.result_json as any).secondary_module}
+                            </span>
+                          )}
+                        </div>
                       </td>
 
                       <td className="py-3.5 px-4 font-semibold text-gray-700">
@@ -157,12 +305,46 @@ export default function AnalyzerQueuePage() {
                       </td>
 
                       <td className="py-3.5 px-4">
-                        <div className="flex items-center gap-1">
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
-                          <span className="font-bold text-emerald-800">Passed</span>
-                        </div>
-                        <div className="text-[10px] text-gray-400">
-                          Confidence: {((gig.latest_ai_stage1?.confidence ?? 0.95) * 100).toFixed(0)}%
+                        {gig.latest_ai_stage1?.status === 'needs_review' || !gig.track_id ? (
+                          <div className="flex items-center gap-1">
+                            <span className="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                            <span className="font-bold text-amber-800">Needs Review</span>
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-1">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
+                            <span className="font-bold text-emerald-800">Passed</span>
+                          </div>
+                        )}
+                        <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                          <span className="text-[10px] text-gray-400">
+                            {((gig.latest_ai_stage1?.confidence ?? 0.85) * 100).toFixed(0)}%
+                          </span>
+                          {(() => {
+                            const provider = getGigAiProvider(gig);
+                            if (provider === 'groq') {
+                              return (
+                                <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                                  Groq AI
+                                </span>
+                              );
+                            }
+                            if (provider === 'gemini') {
+                              return (
+                                <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-sky-50 text-sky-800 border border-sky-200">
+                                  Gemini AI
+                                </span>
+                              );
+                            }
+                            if (provider === 'rules_fallback') {
+                              return (
+                                <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                                  Rules Fallback
+                                </span>
+                              );
+                            }
+                            return null;
+                          })()}
                         </div>
                       </td>
 
@@ -207,6 +389,36 @@ export default function AnalyzerQueuePage() {
             </tbody>
           </table>
         </div>
+
+        {/* PAGINATION CONTROLS */}
+        {queue.length > PAGE_SIZE && (
+          <div className="px-6 py-4 bg-gray-50/70 border-t border-gray-200 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div className="text-gray-500 font-semibold">
+              Showing <strong>{startIdx + 1}–{Math.min(startIdx + PAGE_SIZE, queue.length)}</strong> of <strong>{queue.length}</strong> queue items
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                disabled={currentPage === 1}
+                className="px-3 py-1.5 rounded-lg border border-gray-300 bg-white font-bold text-gray-700 hover:bg-gray-50 disabled:opacity-40 transition"
+              >
+                ← Previous
+              </button>
+              <span className="px-2.5 py-1 font-bold text-gray-700">
+                Page {currentPage} / {totalPages}
+              </span>
+              <button
+                type="button"
+                onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                disabled={currentPage === totalPages}
+                className="px-3 py-1.5 rounded-lg border border-gray-300 bg-white font-bold text-gray-700 hover:bg-gray-50 disabled:opacity-40 transition"
+              >
+                Next →
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

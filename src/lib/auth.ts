@@ -202,12 +202,14 @@ export function canAccessPath(role: UserRole, pathname: string): boolean {
   if (role === 'analyzer') {
     if (pathname.startsWith('/backoffice/analyzer')) return true;
     if (pathname.startsWith('/api/analyzer')) return true;
+    if (pathname.startsWith('/api/ai')) return true;
     return false;
   }
 
   if (role === 'reviewer') {
     if (pathname.startsWith('/backoffice/reviewer')) return true;
     if (pathname.startsWith('/api/reviewer')) return true;
+    if (pathname.startsWith('/api/gigs/health-check')) return true;
     return false;
   }
 

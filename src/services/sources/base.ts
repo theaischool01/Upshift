@@ -19,6 +19,11 @@ export interface FetchResult {
   records_fetched: number;
   error?: string;
   timestamp: string;
+  layer_used?: 'api' | 'puppeteer' | 'html' | 'csv' | 'none';
+  http_status?: number | null;
+  duration_ms?: number;
+  api_warning?: string | null;
+  blocked_reason?: string | null;
 }
 
 export abstract class BaseSourceAdapter {
