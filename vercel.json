@@ -6,6 +6,9 @@
     },
     "app/api/gigs/health-check/route.ts": {
       "maxDuration": 60
+    },
+    "app/api/ai/reclassify/route.ts": {
+      "maxDuration": 60
     }
   },
   "crons": [

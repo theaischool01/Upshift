@@ -24,6 +24,7 @@ export default function AnalyzerQueuePage() {
   const [selectedModule, setSelectedModule] = useState('all');
   const [selectedProvider, setSelectedProvider] = useState('all');
   const [reclassifying, setReclassifying] = useState(false);
+  const [reclassifyProgress, setReclassifyProgress] = useState('');
   const [reclassifyReport, setReclassifyReport] = useState<any>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const PAGE_SIZE = 50;
@@ -49,27 +50,85 @@ export default function AnalyzerQueuePage() {
     );
   }, [gigs]);
 
-  const fallbackCount = useMemo(() => {
+  const fallbackGigs = useMemo(() => {
     return analyzerGigs.filter(g => {
       if (selectedSource !== 'all' && g.source_name !== selectedSource) return false;
       return getGigAiProvider(g) === 'rules_fallback';
-    }).length;
+    });
   }, [analyzerGigs, selectedSource]);
 
+  const fallbackCount = fallbackGigs.length;
+
   const handleReclassifyFallback = async () => {
+    if (fallbackGigs.length === 0) return;
     setReclassifying(true);
     setReclassifyReport(null);
+
+    const BATCH_SIZE = 20;
+    const MAX_BATCHES_PER_CLICK = 3; // Up to 60 gigs per click, sent as fast 20-gig waves
+    const targetIds = fallbackGigs.slice(0, BATCH_SIZE * MAX_BATCHES_PER_CLICK).map((g) => g.id);
+    const totalWaves = Math.ceil(targetIds.length / BATCH_SIZE);
+
+    let processedCount = 0;
+    let upgradedCount = 0;
+    let stillFallbackCount = 0;
+    const aiProviderBreakdown = { groq: 0, gemini: 0, rules_fallback: 0 };
+    let errorMessage = '';
+
     try {
-      const res = await fetch('/api/ai/reclassify', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          limit: 60,
-          sourceName: selectedSource !== 'all' ? selectedSource : undefined,
-        }),
+      for (let wave = 0; wave < totalWaves; wave++) {
+        const chunkIds = targetIds.slice(wave * BATCH_SIZE, (wave + 1) * BATCH_SIZE);
+        setReclassifyProgress(`Batch ${wave + 1}/${totalWaves} (${chunkIds.length} gigs)...`);
+
+        const res = await fetch('/api/ai/reclassify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            gigIds: chunkIds,
+            limit: chunkIds.length,
+            sourceName: selectedSource !== 'all' ? selectedSource : undefined,
+          }),
+        });
+
+        const rawText = await res.text();
+        let data: any = null;
+        try {
+          data = JSON.parse(rawText);
+        } catch {
+          errorMessage = `Server returned HTTP ${res.status} (${rawText.slice(0, 120) || 'Gateway timeout'}). Please retry in a moment.`;
+          break;
+        }
+
+        if (!res.ok || !data?.success) {
+          errorMessage = data?.error || `Re-classification failed (HTTP ${res.status})`;
+          break;
+        }
+
+        processedCount += data.processedCount || 0;
+        upgradedCount += data.upgradedCount || 0;
+        stillFallbackCount += data.stillFallbackCount || 0;
+        if (data.aiProviderBreakdown) {
+          aiProviderBreakdown.groq += data.aiProviderBreakdown.groq || 0;
+          aiProviderBreakdown.gemini += data.aiProviderBreakdown.gemini || 0;
+          aiProviderBreakdown.rules_fallback += data.aiProviderBreakdown.rules_fallback || 0;
+        }
+
+        // Stop early if Groq & Gemini are currently rate-limited so we don't spam remaining waves
+        if ((data.upgradedCount || 0) === 0 && (data.stillFallbackCount || 0) > 0) {
+          break;
+        }
+      }
+
+      const remainingFallbackCount = Math.max(0, fallbackCount - upgradedCount);
+      setReclassifyReport({
+        success: !errorMessage || upgradedCount > 0,
+        error: errorMessage || undefined,
+        processedCount,
+        upgradedCount,
+        stillFallbackCount,
+        remainingFallbackCount,
+        aiProviderBreakdown,
       });
-      const data = await res.json();
-      setReclassifyReport(data);
       loadData();
     } catch (err: unknown) {
       setReclassifyReport({
@@ -78,6 +137,7 @@ export default function AnalyzerQueuePage() {
       });
     } finally {
       setReclassifying(false);
+      setReclassifyProgress('');
     }
   };
 
@@ -130,7 +190,7 @@ export default function AnalyzerQueuePage() {
               className="text-xs font-bold px-3.5 py-2 rounded-xl bg-amber-50 text-amber-950 border border-amber-300 hover:bg-amber-100 disabled:opacity-50 transition shadow-sm"
             >
               {reclassifying
-                ? 'Re-classifying with Groq / Gemini...'
+                ? reclassifyProgress || 'Re-classifying with Groq / Gemini...'
                 : `Re-classify Fallback with AI (${fallbackCount}) ✨`}
             </button>
           )}

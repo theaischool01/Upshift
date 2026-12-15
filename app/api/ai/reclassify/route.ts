@@ -1,6 +1,7 @@
 // ============================================================================
 // UPSHIFT PLATFORM: Re-classify Rules-Fallback Gigs with Live AI (Groq -> Gemini)
-// Upgrades ANALYZER_PENDING gigs classified by rules_fallback in batches of 20.
+// Fast single-batch (default 20 gigs) serverless route with parallel DB updates
+// so every invocation finishes well within Vercel timeouts.
 // ============================================================================
 
 import { NextRequest, NextResponse } from 'next/server';
@@ -13,6 +14,16 @@ import { Gig } from '@/types';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
+
+const ANALYZER_STATUSES = [
+  'ANALYZER_PENDING',
+  'ANALYZER_IN_PROGRESS',
+  'DISCOVERED',
+  'DRAFT',
+  'NEW_DISCOVERED',
+  'IN_ANALYSIS',
+  'CHANGES_REQUESTED',
+];
 
 function isRulesFallbackGig(g: Gig): boolean {
   const provider = g.latest_ai_stage1?.result_json?.provider;
@@ -49,20 +60,44 @@ function gigToCandidate(g: Gig): SourceCandidate {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json().catch(() => ({}));
-    const limit = Math.min(Math.max(Number(body.limit) || 60, 1), 120);
+    const limit = Math.min(Math.max(Number(body.limit) || 20, 1), 25);
     const sourceName = typeof body.sourceName === 'string' && body.sourceName !== 'all' ? body.sourceName : null;
+    const requestedIds: string[] = Array.isArray(body.gigIds)
+      ? body.gigIds.filter((id: unknown): id is string => typeof id === 'string' && id.trim().length > 0).slice(0, limit)
+      : [];
 
-    const allGigs = await fetchAllGigs();
-    const eligibleFallback = allGigs.filter((g) => {
-      if (g.publication_status === 'RECENTLY_CLOSED' || g.internal_status === 'ARCHIVED') return false;
-      if (!['ANALYZER_PENDING', 'DRAFT', 'NEW_DISCOVERED', 'IN_ANALYSIS', 'CHANGES_REQUESTED'].includes(g.internal_status)) {
-        return false;
+    let batchGigs: Gig[] = [];
+    let totalEligibleCount = 0;
+
+    if (supabase && requestedIds.length > 0) {
+      // Fast O(1) targeted lookup when UI passes exact fallback gig IDs
+      const { data, error } = await supabase
+        .from('gigs')
+        .select('*')
+        .in('id', requestedIds);
+
+      if (error) {
+        return NextResponse.json(
+          { success: false, error: `Failed to fetch target gigs: ${error.message}` },
+          { status: 500 }
+        );
       }
-      if (sourceName && g.source_name !== sourceName) return false;
-      return isRulesFallbackGig(g);
-    });
 
-    if (eligibleFallback.length === 0) {
+      batchGigs = (data || []) as Gig[];
+      totalEligibleCount = batchGigs.length;
+    } else {
+      const allGigs = await fetchAllGigs();
+      const eligibleFallback = allGigs.filter((g) => {
+        if (g.publication_status === 'RECENTLY_CLOSED' || g.internal_status === 'ARCHIVED') return false;
+        if (!ANALYZER_STATUSES.includes(g.internal_status)) return false;
+        if (sourceName && g.source_name !== sourceName) return false;
+        return isRulesFallbackGig(g);
+      });
+      totalEligibleCount = eligibleFallback.length;
+      batchGigs = eligibleFallback.slice(0, limit);
+    }
+
+    if (batchGigs.length === 0) {
       return NextResponse.json({
         success: true,
         processedCount: 0,
@@ -74,16 +109,14 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    const batchGigs = eligibleFallback.slice(0, limit);
     const candidates = batchGigs.map(gigToCandidate);
-
     const results = await aiStage1Service.processBatch(candidates, 20);
     const now = new Date().toISOString();
     const aiProviderBreakdown = { groq: 0, gemini: 0, rules_fallback: 0 };
 
     let upgradedCount = 0;
     let stillFallbackCount = 0;
-    const dbAiRunRows: Array<Record<string, unknown>> = [];
+    const upgradedItems: Array<{ gig: Gig; aiRunRecord: Record<string, unknown>; stage1: (typeof results)[number] }> = [];
 
     for (let i = 0; i < batchGigs.length; i++) {
       const gig = batchGigs[i];
@@ -122,35 +155,36 @@ export async function POST(request: NextRequest) {
         memGig.updated_at = now;
       }
 
-      if (supabase) {
-        const { error: updErr } = await supabase
-          .from('gigs')
-          .update({
-            track_id: stage1.module,
-            verification_status: stage1.verificationStatus,
-            updated_at: now,
-          })
-          .eq('id', gig.id);
-
-        if (updErr) {
-          console.warn(`Re-classify gig update warning (${gig.id}):`, updErr.message);
-        } else {
-          dbAiRunRows.push({
-            gig_id: gig.id,
-            stage: aiRunRecord.stage,
-            status: aiRunRecord.status,
-            confidence: aiRunRecord.confidence,
-            evidence: aiRunRecord.evidence,
-            result_json: aiRunRecord.result_json,
-          });
-        }
-      }
+      upgradedItems.push({ gig, aiRunRecord, stage1 });
     }
 
-    if (supabase && dbAiRunRows.length > 0) {
-      const { error: aiErr } = await supabase.from('ai_validation_runs').insert(dbAiRunRows);
-      if (aiErr) {
-        console.warn('Re-classify ai_validation_runs insert warning:', aiErr.message);
+    // Parallel DB updates so 20 rows finish in ~200ms instead of sequential seconds
+    if (supabase && upgradedItems.length > 0) {
+      const updateResults = await Promise.all(
+        upgradedItems.map(async ({ gig, aiRunRecord, stage1 }) => {
+          const { error: updErr } = await supabase!
+            .from('gigs')
+            .update({
+              track_id: stage1.module,
+              verification_status: stage1.verificationStatus,
+              updated_at: now,
+            })
+            .eq('id', gig.id);
+
+          if (updErr) {
+            console.warn(`Re-classify gig update warning (${gig.id}):`, updErr.message);
+            return null;
+          }
+          return aiRunRecord;
+        })
+      );
+
+      const dbAiRunRows = updateResults.filter((r): r is Record<string, unknown> => r !== null);
+      if (dbAiRunRows.length > 0) {
+        const { error: aiErr } = await supabase.from('ai_validation_runs').insert(dbAiRunRows);
+        if (aiErr) {
+          console.warn('Re-classify ai_validation_runs insert warning:', aiErr.message);
+        }
       }
 
       await supabase.from('audit_logs').insert({
@@ -168,7 +202,7 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    const remainingFallbackCount = Math.max(0, eligibleFallback.length - upgradedCount);
+    const remainingFallbackCount = Math.max(0, totalEligibleCount - upgradedCount);
 
     return NextResponse.json({
       success: true,
