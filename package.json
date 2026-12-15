@@ -9,6 +9,8 @@
     "build": "next build",
     "start": "next start",
     "test": "npx tsx tests/upshift.test.ts",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui",
     "dev:api": "npm run dev -w apps/api",
     "dev:backoffice": "npm run dev -w apps/backoffice",
     "dev:website": "npm run dev -w apps/website",
@@ -16,6 +18,7 @@
     "verify:secrets": "node scripts/verify-no-secrets.mjs"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",

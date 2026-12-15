@@ -9,6 +9,8 @@ dist/
 *.tsbuildinfo
 next-env.d.ts
 coverage/
+playwright-report/
+test-results/
 backup*.sql
 flowdoc/
 .DS_Store
