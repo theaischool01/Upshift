@@ -8,6 +8,7 @@ import { sourceRegistry } from '../src/services/sources';
 import { BaseSourceAdapter, FetchResult } from '../src/services/sources/base';
 import { evaluateSourceHealth, detectSecurityBlock } from '../src/services/sources/health';
 import { checkAutoCloseEligibility, findMissingActiveGigs } from '../src/services/sources/auto_close';
+import { detectGigChanges } from '../src/services/sources/change_detector';
 import { normalizeGoogleSheetCsvUrl, parseSheetCsvToCandidates } from '../src/services/sources/google_sheets';
 import { aiStage1Service, classifyGigWithRulesFallback } from '../src/services/ai/stage1';
 import { evaluateGigSnapshotRules } from '../src/services/ai/gig_health';
@@ -303,6 +304,113 @@ describe('1. Seventeen External Sources Tests (16 Live Marketplaces + Google She
     ];
     const expired = findMissingActiveGigs(trackedGigs, freshBoard);
     assert.deepStrictEqual(expired.map(g => g.id).sort(), ['g2', 'g3']);
+  });
+
+  it('Smart change detection ignores formatting noise, auto-updates pending gigs, and flags LIVE gigs without overwriting copy', () => {
+    const basePending = {
+      id: 'chg-1',
+      origin_url: 'https://example.com/jobs/1',
+      external_gig_id: 'EX-1',
+      title: 'Build React Booking App',
+      payment_amount: '$50 / hr',
+      compensation_type: 'hourly' as const,
+      min_amount: 50,
+      max_amount: 50,
+      currency: 'USD',
+      short_description: 'Build a responsive Next.js booking dashboard with Supabase authentication and calendar views.',
+      overview: 'Build a responsive Next.js booking dashboard with Supabase authentication.',
+      internal_status: 'ANALYZER_PENDING' as const,
+      publication_status: 'UNPUBLISHED' as const,
+      verification_status: 'ACTIVE' as const,
+    };
+
+    // 1. Formatting-only differences ($50/hr, punctuation, tiny 1-word tweak) -> ignored
+    const noiseOnly = detectGigChanges(basePending, {
+      title: 'build react booking app!',
+      payment_amount: '$50/hr',
+      compensation_type: 'hourly',
+      min_amount: 50,
+      max_amount: 50,
+      currency: 'USD',
+      short_description: 'Build a responsive Next.js booking dashboard with Supabase authentication and calendar view.',
+      overview: 'Build a responsive Next.js booking dashboard with Supabase authentication.',
+    });
+    assert.strictEqual(noiseOnly.hasChanges, false);
+    assert.strictEqual(noiseOnly.mode, 'ignore');
+
+    // 2. Real compensation + scope change on ANALYZER_PENDING -> auto_update
+    const realPendingChange = detectGigChanges(basePending, {
+      title: 'Build React Booking App',
+      payment_amount: '$75 / hr',
+      compensation_type: 'hourly',
+      min_amount: 75,
+      max_amount: 75,
+      currency: 'USD',
+      short_description: 'Design and ship a full multi-tenant SaaS invoicing platform with Stripe webhooks and team roles.',
+      overview: 'Design and ship a full multi-tenant SaaS invoicing platform.',
+    });
+    assert.strictEqual(realPendingChange.hasChanges, true);
+    assert.strictEqual(realPendingChange.mode, 'auto_update');
+    assert.ok(realPendingChange.changedFields.includes('payment_amount'));
+    assert.ok(realPendingChange.changedFields.includes('short_description'));
+    assert.strictEqual(realPendingChange.updatePayload.payment_amount, '$75 / hr');
+
+    // 3. Real pay change on LIVE gig -> flag_review (never overwrites human copy)
+    const liveGigChange = detectGigChanges(
+      { ...basePending, internal_status: 'PUBLISHED', publication_status: 'LIVE' },
+      {
+        title: 'Senior React Booking App Engineer',
+        payment_amount: '$80 / hr',
+        compensation_type: 'hourly',
+        min_amount: 80,
+        max_amount: 80,
+        currency: 'USD',
+        short_description: basePending.short_description,
+        overview: basePending.overview,
+      }
+    );
+    assert.strictEqual(liveGigChange.hasChanges, true);
+    assert.strictEqual(liveGigChange.mode, 'flag_review');
+    assert.strictEqual(liveGigChange.updatePayload.verification_status, 'NEEDS_REVIEW');
+    assert.strictEqual(liveGigChange.updatePayload.title, undefined);
+    assert.strictEqual(liveGigChange.updatePayload.short_description, undefined);
+
+    // 4. Critical 1-word flip check (Remote -> On-site even when <20% of words change!)
+    const remoteFlip = detectGigChanges(
+      {
+        ...basePending,
+        short_description: 'Remote role to build a responsive Next.js booking dashboard with Supabase authentication and calendar views.',
+      },
+      {
+        title: basePending.title,
+        payment_amount: basePending.payment_amount,
+        compensation_type: 'hourly',
+        min_amount: 50,
+        max_amount: 50,
+        currency: 'USD',
+        short_description: 'On-site role to build a responsive Next.js booking dashboard with Supabase authentication and calendar views.',
+        overview: basePending.overview,
+      }
+    );
+    assert.strictEqual(remoteFlip.hasChanges, true);
+    assert.ok(remoteFlip.changedFields.includes('critical_terms'));
+
+    // 5. Closed gig -> always ignored
+    const closedChange = detectGigChanges(
+      { ...basePending, publication_status: 'RECENTLY_CLOSED', internal_status: 'ARCHIVED' },
+      {
+        title: 'Completely Different Title',
+        payment_amount: '$99 / hr',
+        compensation_type: 'hourly',
+        min_amount: 99,
+        max_amount: 99,
+        currency: 'USD',
+        short_description: 'Completely new description text with totally different scope and deliverables.',
+        overview: null,
+      }
+    );
+    assert.strictEqual(closedChange.hasChanges, false);
+    assert.strictEqual(closedChange.mode, 'ignore');
   });
 });
 

@@ -190,6 +190,8 @@ export default function SourcesPage() {
       let totalFetched = 0;
       let newGigsCreated = 0;
       let skippedDuplicates = 0;
+      let updatedGigsCount = 0;
+      let flaggedChangedCount = 0;
       let autoClosedCount = 0;
       const aiProviderBreakdown = { groq: 0, gemini: 0, rules_fallback: 0 };
       const autoClosedGigs: Array<{ id: string; title: string; source_name: string }> = [];
@@ -215,6 +217,8 @@ export default function SourcesPage() {
             totalFetched += data.totalFetched || 0;
             newGigsCreated += data.newGigsCreated || 0;
             skippedDuplicates += data.skippedDuplicates || 0;
+            updatedGigsCount += data.updatedGigsCount || 0;
+            flaggedChangedCount += data.flaggedChangedCount || 0;
             autoClosedCount += data.autoClosedCount || 0;
             if (data.aiProviderBreakdown) {
               aiProviderBreakdown.groq += data.aiProviderBreakdown.groq || 0;
@@ -255,6 +259,8 @@ export default function SourcesPage() {
         totalFetched,
         newGigsCreated,
         skippedDuplicates,
+        updatedGigsCount,
+        flaggedChangedCount,
         autoClosedCount,
         autoClosedGigs,
         aiProviderBreakdown,
@@ -574,6 +580,12 @@ export default function SourcesPage() {
                 <strong>{fetchResult.newGigsCreated}</strong> new opportunities into the Analyzer Queue
                 {fetchResult.skippedDuplicates > 0
                   ? ` · ${fetchResult.skippedDuplicates} already in database`
+                  : ''}
+                {fetchResult.updatedGigsCount > 0
+                  ? ` · ${fetchResult.updatedGigsCount} pending ${fetchResult.updatedGigsCount === 1 ? 'gig' : 'gigs'} auto-updated (pay/details changed)`
+                  : ''}
+                {fetchResult.flaggedChangedCount > 0
+                  ? ` · ${fetchResult.flaggedChangedCount} verified/live ${fetchResult.flaggedChangedCount === 1 ? 'gig' : 'gigs'} flagged for review (upstream edit)`
                   : ''}
                 {fetchResult.autoClosedCount > 0
                   ? ` · ${fetchResult.autoClosedCount} disappeared ${fetchResult.autoClosedCount === 1 ? 'gig' : 'gigs'} moved to Recently Closed`

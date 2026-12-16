@@ -18,6 +18,10 @@ import {
   findMissingActiveGigs,
   verifyListingUrlClosed,
 } from '@/services/sources/auto_close';
+import {
+  detectGigChanges,
+  ExistingGigSnapshot,
+} from '@/services/sources/change_detector';
 import { aiStage1Service } from '@/services/ai/stage1';
 import { supabase, fetchSources } from '@/lib/supabase';
 import { Gig } from '@/types';
@@ -43,6 +47,9 @@ async function handleFetch(slug?: string) {
 
   const newGigsCreated: Gig[] = [];
   let skippedDuplicates = 0;
+  let updatedGigsCount = 0;
+  let flaggedChangedCount = 0;
+  const updatedGigsSummary: Array<{ id: string; title: string; mode: 'auto_update' | 'flag_review'; summary: string }> = [];
   const aiProviderBreakdown = { groq: 0, gemini: 0, rules_fallback: 0 };
   const healthReports: Array<{ source_id: string; source_name: string; slug: string } & SourceHealthSnapshot> = [];
   const autoClosedGigs: AutoClosedGigSummary[] = [];
@@ -156,48 +163,167 @@ async function handleFetch(slug?: string) {
 
     if (!result.success || result.candidates.length === 0) continue;
 
-    // 1. Batch deduplication query (1 single DB round-trip instead of N queries)
-    const existingUrls = new Set<string>();
-    const existingExternalIds = new Set<string>();
+    // 1. Batch deduplication + smart change detection query (1 paginated DB round-trip per source)
+    const existingByUrl = new Map<string, ExistingGigSnapshot>();
+    const existingByExternalId = new Map<string, ExistingGigSnapshot>();
+    const seenBatchUrls = new Set<string>();
+    const seenBatchExtIds = new Set<string>();
 
     if (supabase) {
       for (let page = 0; page < 5; page++) {
         const from = page * 1000;
         const { data: existingRows } = await supabase
           .from('gigs')
-          .select('origin_url, external_gig_id')
+          .select(
+            'id, origin_url, external_gig_id, title, payment_amount, compensation_type, min_amount, max_amount, currency, short_description, overview, deliverables, requirements, internal_status, publication_status, verification_status'
+          )
           .eq('source_id', result.source_id)
           .range(from, from + 999);
 
         if (!Array.isArray(existingRows) || existingRows.length === 0) break;
-        for (const row of existingRows) {
-          if (row.origin_url) existingUrls.add(row.origin_url);
-          if (row.external_gig_id) existingExternalIds.add(row.external_gig_id);
+        for (const row of existingRows as ExistingGigSnapshot[]) {
+          if (row.origin_url) existingByUrl.set(row.origin_url, row);
+          if (row.external_gig_id) existingByExternalId.set(row.external_gig_id, row);
         }
         if (existingRows.length < 1000) break;
       }
     } else {
       for (const g of appStore.getGigs()) {
-        if (g.origin_url) existingUrls.add(g.origin_url);
-        if (g.external_gig_id) existingExternalIds.add(g.external_gig_id);
+        if (g.source_id !== result.source_id) continue;
+        const snap: ExistingGigSnapshot = {
+          id: g.id,
+          origin_url: g.origin_url,
+          external_gig_id: g.external_gig_id,
+          title: g.title,
+          payment_amount: g.payment_amount,
+          compensation_type: g.compensation_type,
+          min_amount: g.min_amount,
+          max_amount: g.max_amount,
+          currency: g.currency,
+          short_description: g.short_description,
+          overview: g.overview,
+          deliverables: g.deliverables,
+          requirements: g.requirements,
+          internal_status: g.internal_status,
+          publication_status: g.publication_status,
+          verification_status: g.verification_status,
+        };
+        if (g.origin_url) existingByUrl.set(g.origin_url, snap);
+        if (g.external_gig_id) existingByExternalId.set(g.external_gig_id, snap);
       }
     }
 
-    // Filter out duplicates (both vs DB and within the same batch)
+    // Filter out duplicates (both vs DB and within the same batch) and collect smart changes on existing gigs
     const freshCandidates = [];
+    const pendingUpdates: Array<{
+      existing: ExistingGigSnapshot;
+      change: ReturnType<typeof detectGigChanges>;
+    }> = [];
+
     for (const candidate of result.candidates) {
-      if (existingUrls.has(candidate.origin_url) || existingExternalIds.has(candidate.external_gig_id)) {
+      if (seenBatchUrls.has(candidate.origin_url) || seenBatchExtIds.has(candidate.external_gig_id)) {
         skippedDuplicates++;
         continue;
       }
-      existingUrls.add(candidate.origin_url);
-      existingExternalIds.add(candidate.external_gig_id);
+      seenBatchUrls.add(candidate.origin_url);
+      seenBatchExtIds.add(candidate.external_gig_id);
+
+      const matchedExisting =
+        existingByUrl.get(candidate.origin_url) || existingByExternalId.get(candidate.external_gig_id);
+
+      if (matchedExisting) {
+        skippedDuplicates++;
+        // Lightweight in-memory normalized diff (0 LLM calls)
+        const fastNorm = aiStage1Service.processListingFast(candidate);
+        const change = detectGigChanges(matchedExisting, {
+          title: candidate.title,
+          payment_amount: fastNorm.csvFields.payment_amount,
+          compensation_type: fastNorm.csvFields.compensation_type,
+          min_amount: fastNorm.csvFields.min_amount,
+          max_amount: fastNorm.csvFields.max_amount,
+          currency: fastNorm.csvFields.currency,
+          short_description: fastNorm.csvFields.short_description,
+          overview: fastNorm.csvFields.overview,
+          deliverables: fastNorm.csvFields.deliverables,
+          requirements: fastNorm.csvFields.requirements,
+        });
+        if (change.hasChanges && change.mode !== 'ignore') {
+          pendingUpdates.push({ existing: matchedExisting, change });
+        }
+        continue;
+      }
+
       freshCandidates.push(candidate);
     }
 
-    if (freshCandidates.length === 0) continue;
+    // 1b. Apply detected source changes (parallel DB writes, capped safely at 40/run)
+    if (pendingUpdates.length > 0) {
+      const cappedUpdates = pendingUpdates.slice(0, 40);
+      const changeAuditRows: Array<Record<string, unknown>> = [];
 
-    // 2. Batched AI Stage 1 Classification & Normalization (batches of 20 -> Groq -> Gemini -> rubric rules fallback)
+      await Promise.all(
+        cappedUpdates.map(async ({ existing, change }) => {
+          const payload = { ...change.updatePayload, updated_at: now, last_checked_at: now };
+
+          // Keep in-memory store synced for local/test mode
+          const memGig = appStore.getGigById(existing.id);
+          if (memGig) {
+            Object.assign(memGig, payload);
+          }
+
+          if (supabase) {
+            const { error: updErr } = await supabase
+              .from('gigs')
+              .update(payload)
+              .eq('id', existing.id);
+            if (updErr) {
+              console.warn(`Smart change update warning (${existing.id}):`, updErr.message);
+              return;
+            }
+          }
+
+          if (change.mode === 'auto_update') {
+            updatedGigsCount++;
+          } else if (change.mode === 'flag_review') {
+            flaggedChangedCount++;
+          }
+
+          updatedGigsSummary.push({
+            id: existing.id,
+            title: existing.title,
+            mode: change.mode as 'auto_update' | 'flag_review',
+            summary: change.summary,
+          });
+
+          changeAuditRows.push({
+            actor_role: 'SYSTEM',
+            action:
+              change.mode === 'auto_update'
+                ? 'SOURCE_GIG_UPDATED'
+                : 'SOURCE_GIG_CHANGED_NEEDS_REVIEW',
+            entity_type: 'gig',
+            entity_id: existing.id,
+            details: {
+              source: source?.slug || result.source_id,
+              title: existing.title,
+              mode: change.mode,
+              changed_fields: change.changedFields,
+              diffs: change.diffs,
+            },
+          });
+        })
+      );
+
+      if (supabase && changeAuditRows.length > 0) {
+        const { error: auditErr } = await supabase.from('audit_logs').insert(changeAuditRows);
+        if (auditErr) {
+          console.warn('Smart change audit_logs insert warning:', auditErr.message);
+        }
+      }
+    }
+
+    // 2. Batched AI Stage 1 Classification & Normalization (only on brand-new gigs)
+    if (freshCandidates.length > 0) {
     const stage1Results = await aiStage1Service.processBatch(freshCandidates, 20);
 
     const dbGigRows: Array<Record<string, unknown>> = [];
@@ -315,6 +441,7 @@ async function handleFetch(slug?: string) {
           }
         }
       }
+    }
     }
 
     // 4. Safe Auto-Close Reconciliation (Option B):
@@ -485,6 +612,8 @@ async function handleFetch(slug?: string) {
         total_fetched: totalFetched,
         new_gigs_created: newGigsCreated.length,
         skipped_duplicates: skippedDuplicates,
+        updated_gigs: updatedGigsCount,
+        flagged_changed_gigs: flaggedChangedCount,
         auto_closed: autoClosedGigs.length,
         ai_provider_breakdown: aiProviderBreakdown,
         failures: failures.length,
@@ -498,6 +627,9 @@ async function handleFetch(slug?: string) {
     totalFetched,
     newGigsCreated: newGigsCreated.length,
     skippedDuplicates,
+    updatedGigsCount,
+    flaggedChangedCount,
+    updatedGigs: updatedGigsSummary.slice(0, 15),
     autoClosedCount: autoClosedGigs.length,
     autoClosedGigs,
     aiProviderBreakdown,
