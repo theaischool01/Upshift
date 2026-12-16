@@ -17,6 +17,7 @@ const VALID_MODULES = new Set<TrackModuleId>(['M1', 'M2', 'M3', 'M4', 'M5', 'M6'
 export interface ModuleClassification {
   module: TrackModuleId | null;
   secondary_module: TrackModuleId | null;
+  level?: 'Beginner' | 'Intermediate' | 'Expert';
   confidence: number;
   evidence: string;
   reason: string;
@@ -120,6 +121,34 @@ function stripHtmlTags(html: string): string {
     .trim();
 }
 
+function normalizeLevel(val: unknown): 'Beginner' | 'Intermediate' | 'Expert' | null {
+  if (typeof val !== 'string') return null;
+  const low = val.trim().toLowerCase();
+  if (low === 'beginner' || low === 'entry' || low === 'easy') return 'Beginner';
+  if (low === 'intermediate' || low === 'medium' || low === 'mid') return 'Intermediate';
+  if (low === 'expert' || low === 'advanced' || low === 'hard' || low === 'senior') return 'Expert';
+  return null;
+}
+
+export function inferToughnessLevel(text: string): 'Beginner' | 'Intermediate' | 'Expert' {
+  const low = text.toLowerCase();
+  if (
+    /\b(senior|sr\.|principal|staff|lead|director|head of|architect|phd|ph\.d|md|attorney|lawyer|physician|surgeon|doctor|expert|deep expertise|5\+\s*years|6\+\s*years|7\+\s*years|8\+\s*years|10\+\s*years|multi[- ]agent orchestration|distributed systems|production infrastructure)\b/i.test(
+      low
+    )
+  ) {
+    return 'Expert';
+  }
+  if (
+    /\b(beginner|entry[- ]?level|junior|jr\.|intern|internship|bronze|no experience|freshers?|simple\s+(?:edits?|tasks?|labeling|tagging|transcription)|basic\s+(?:canva|capcut|data entry|annotation)|template[- ]based|guided|step[- ]by[- ]step|0[-–]1\s*year)\b/i.test(
+      low
+    )
+  ) {
+    return 'Beginner';
+  }
+  return 'Intermediate';
+}
+
 function normalizeModuleId(val: unknown): TrackModuleId | null {
   if (typeof val !== 'string') return null;
   const upper = val.trim().toUpperCase() as TrackModuleId;
@@ -219,6 +248,7 @@ export function classifyGigWithRulesFallback(candidate: SourceCandidate): Module
     return {
       module: null,
       secondary_module: null,
+      level: inferToughnessLevel(fullL),
       confidence: 0.35,
       evidence: extractVerbatimEvidence(input.title, input.description),
       reason: 'Insufficient task detail (<2 sentences) to determine concrete deliverable.',
@@ -319,6 +349,7 @@ export function classifyGigWithRulesFallback(candidate: SourceCandidate): Module
     return {
       module: null,
       secondary_module: null,
+      level: inferToughnessLevel(fullL),
       confidence: 0.38,
       evidence: extractVerbatimEvidence(input.title, input.description),
       reason: 'No clear M1–M6 work deliverable matched; flagged as Unclassified for human review.',
@@ -352,6 +383,7 @@ export function classifyGigWithRulesFallback(candidate: SourceCandidate): Module
   return {
     module: topMod,
     secondary_module: secondary,
+    level: inferToughnessLevel(fullL),
     confidence,
     evidence: extractVerbatimEvidence(input.title, input.description, hintRegexByMod[topMod]),
     reason: reasonByMod[topMod],
@@ -383,6 +415,12 @@ export class AiStage1Service {
 
     const systemPrompt = `${UPSHIFT_MODULE_RUBRIC}
 
+TOUGHNESS / DIFFICULTY LEVEL ("level"):
+Also classify every gig's toughness by skill depth, autonomy, and requirements (NOT by pay rate alone):
+- "Beginner": Entry-level, guided, repeatable tasks, minimal prerequisites (0-1 yr, basic Canva/CapCut/UGC reels, simple annotation/transcription, junior/intern briefs).
+- "Intermediate": Independent execution using standard module tools/frameworks (1-3 yrs, React/Next.js apps, Figma brand kits, n8n/Zapier workflows, SEO/outreach campaigns, rubric AI evaluation).
+- "Expert": Advanced architecture, deep domain mastery, or senior leadership (4+ yrs, PhD/medical/legal/STEM specialists, staff/principal/architect roles, production multi-agent orchestration).
+
 You will receive a JSON array of gig listings, each with an "index" integer.
 Classify EVERY listing independently using the rubric above.
 Return strict JSON in this exact structure:
@@ -392,6 +430,7 @@ Return strict JSON in this exact structure:
       "index": 0,
       "module": "M1" | "M2" | "M3" | "M4" | "M5" | "M6" | null,
       "secondary_module": "M1" | "M2" | "M3" | "M4" | "M5" | "M6" | null,
+      "level": "Beginner" | "Intermediate" | "Expert",
       "confidence": 0.00,
       "evidence": "verbatim quote, 15 words or fewer",
       "reason": "one short line on why this module",
@@ -413,6 +452,7 @@ Return strict JSON in this exact structure:
           index?: number;
           module?: string | null;
           secondary_module?: string | null;
+          level?: string;
           confidence?: number;
           evidence?: string;
           reason?: string;
@@ -436,6 +476,9 @@ Return strict JSON in this exact structure:
           const mod = normalizeModuleId(aiItem.module);
           const secRaw = normalizeModuleId(aiItem.secondary_module);
           const sec = secRaw && secRaw !== mod ? secRaw : null;
+          const aiLevel =
+            normalizeLevel(aiItem.level) ||
+            inferToughnessLevel(`${candidate.title} ${stripHtmlTags(candidate.raw_html || '')}`);
           const rawConf = typeof aiItem.confidence === 'number' ? aiItem.confidence : mod ? 0.8 : 0.4;
           const clampedConf = Math.max(0, Math.min(1, Number(rawConf.toFixed(2))));
           const finalConf = mod === null ? Math.min(clampedConf, 0.49) : clampedConf;
@@ -444,6 +487,7 @@ Return strict JSON in this exact structure:
           results[chunk.startIdx + offset] = {
             module: mod,
             secondary_module: sec,
+            level: aiLevel,
             confidence: finalConf,
             evidence: quote || trimToMaxWords(candidate.title, 15),
             reason: (aiItem.reason || (mod ? `Classified into ${mod} by AI rubric.` : 'Insufficient detail for module classification.')).slice(0, 220),
@@ -572,12 +616,7 @@ Return strict JSON in this exact structure:
         : null;
 
     const level: 'Beginner' | 'Intermediate' | 'Expert' =
-      levelFromData ||
-      (/\b(senior|principal|phd|expert|attorney|physician|lead|staff|director)\b/i.test(text)
-        ? 'Expert'
-        : /\b(junior|entry|bronze|intern|internship|beginner)\b/i.test(text)
-        ? 'Beginner'
-        : 'Intermediate');
+      levelFromData || classification.level || inferToughnessLevel(text);
 
     const currency = typeof sd.currency === 'string' && sd.currency.trim() ? sd.currency.trim() : 'USD';
 

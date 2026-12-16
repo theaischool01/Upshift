@@ -22,6 +22,7 @@ export default function AnalyzerQueuePage() {
   const [search, setSearch] = useState('');
   const [selectedSource, setSelectedSource] = useState('all');
   const [selectedModule, setSelectedModule] = useState('all');
+  const [selectedLevel, setSelectedLevel] = useState('all');
   const [selectedProvider, setSelectedProvider] = useState('all');
   const [reclassifying, setReclassifying] = useState(false);
   const [reclassifyProgress, setReclassifyProgress] = useState('');
@@ -156,17 +157,20 @@ export default function AnalyzerQueuePage() {
       } else if (selectedModule !== 'all' && g.track_id !== selectedModule) {
         return false;
       }
+      if (selectedLevel !== 'all' && g.level !== selectedLevel) {
+        return false;
+      }
       if (selectedProvider !== 'all' && getGigAiProvider(g) !== selectedProvider) {
         return false;
       }
 
       return true;
     });
-  }, [analyzerGigs, search, selectedSource, selectedModule, selectedProvider]);
+  }, [analyzerGigs, search, selectedSource, selectedModule, selectedLevel, selectedProvider]);
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [search, selectedSource, selectedModule, selectedProvider]);
+  }, [search, selectedSource, selectedModule, selectedLevel, selectedProvider]);
 
   const totalPages = Math.max(1, Math.ceil(queue.length / PAGE_SIZE));
   const startIdx = (currentPage - 1) * PAGE_SIZE;
@@ -271,6 +275,17 @@ export default function AnalyzerQueuePage() {
         </select>
 
         <select
+          value={selectedLevel}
+          onChange={e => setSelectedLevel(e.target.value)}
+          className="px-3 py-2 border border-gray-300 rounded-lg bg-white focus:outline-none"
+        >
+          <option value="all">All Levels (Toughness)</option>
+          <option value="Beginner">Beginner</option>
+          <option value="Intermediate">Intermediate</option>
+          <option value="Expert">Expert</option>
+        </select>
+
+        <select
           value={selectedProvider}
           onChange={e => setSelectedProvider(e.target.value)}
           className="px-3 py-2 border border-gray-300 rounded-lg bg-white focus:outline-none"
@@ -281,12 +296,13 @@ export default function AnalyzerQueuePage() {
           <option value="rules_fallback">Rules Fallback</option>
         </select>
 
-        {(search || selectedSource !== 'all' || selectedModule !== 'all' || selectedProvider !== 'all') && (
+        {(search || selectedSource !== 'all' || selectedModule !== 'all' || selectedLevel !== 'all' || selectedProvider !== 'all') && (
           <button
             onClick={() => {
               setSearch('');
               setSelectedSource('all');
               setSelectedModule('all');
+              setSelectedLevel('all');
               setSelectedProvider('all');
             }}
             className="text-emerald-800 font-bold hover:underline"
@@ -355,6 +371,19 @@ export default function AnalyzerQueuePage() {
                           {Boolean((gig.latest_ai_stage1?.result_json as any)?.secondary_module) && (
                             <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
                               +{(gig.latest_ai_stage1?.result_json as any).secondary_module}
+                            </span>
+                          )}
+                          {gig.level && (
+                            <span
+                              className={`px-1.5 py-0.5 rounded text-[9px] font-bold border ${
+                                gig.level === 'Beginner'
+                                  ? 'bg-teal-50 text-teal-800 border-teal-200'
+                                  : gig.level === 'Expert'
+                                  ? 'bg-rose-50 text-rose-800 border-rose-200'
+                                  : 'bg-sky-50 text-sky-800 border-sky-200'
+                              }`}
+                            >
+                              {gig.level}
                             </span>
                           )}
                         </div>

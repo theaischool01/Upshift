@@ -12,6 +12,7 @@ export default function ReviewerQueuePage() {
   const [search, setSearch] = useState('');
   const [selectedSource, setSelectedSource] = useState('all');
   const [selectedModule, setSelectedModule] = useState('all');
+  const [selectedLevel, setSelectedLevel] = useState('all');
   const [selectedStatus, setSelectedStatus] = useState('all');
   const [sortBy, setSortBy] = useState<'confidence_asc' | 'older_first'>('confidence_asc');
   const [checkingLive, setCheckingLive] = useState(false);
@@ -78,6 +79,7 @@ export default function ReviewerQueuePage() {
 
       if (selectedSource !== 'all' && g.source_name !== selectedSource) return false;
       if (selectedModule !== 'all' && g.track_id !== selectedModule) return false;
+      if (selectedLevel !== 'all' && g.level !== selectedLevel) return false;
       if (selectedStatus !== 'all' && g.internal_status !== selectedStatus && g.verification_status !== selectedStatus) return false;
 
       return true;
@@ -89,7 +91,7 @@ export default function ReviewerQueuePage() {
       }
       return new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
     });
-  }, [gigs, search, selectedSource, selectedModule, selectedStatus, sortBy]);
+  }, [gigs, search, selectedSource, selectedModule, selectedLevel, selectedStatus, sortBy]);
 
   return (
     <div className="space-y-6">
@@ -176,6 +178,17 @@ export default function ReviewerQueuePage() {
         </select>
 
         <select
+          value={selectedLevel}
+          onChange={e => setSelectedLevel(e.target.value)}
+          className="px-3 py-2 border border-gray-300 rounded-lg bg-white focus:outline-none"
+        >
+          <option value="all">All Levels (Toughness)</option>
+          <option value="Beginner">Beginner</option>
+          <option value="Intermediate">Intermediate</option>
+          <option value="Expert">Expert</option>
+        </select>
+
+        <select
           value={selectedStatus}
           onChange={e => setSelectedStatus(e.target.value)}
           className="px-3 py-2 border border-gray-300 rounded-lg bg-white focus:outline-none"
@@ -195,12 +208,13 @@ export default function ReviewerQueuePage() {
           <option value="older_first">Older Pending Next</option>
         </select>
 
-        {(search || selectedSource !== 'all' || selectedModule !== 'all' || selectedStatus !== 'all') && (
+        {(search || selectedSource !== 'all' || selectedModule !== 'all' || selectedLevel !== 'all' || selectedStatus !== 'all') && (
           <button
             onClick={() => {
               setSearch('');
               setSelectedSource('all');
               setSelectedModule('all');
+              setSelectedLevel('all');
               setSelectedStatus('all');
             }}
             className="text-purple-800 font-bold hover:underline"
@@ -251,9 +265,30 @@ export default function ReviewerQueuePage() {
                     <td className="py-3.5 px-4 font-semibold text-gray-700">{gig.source_name}</td>
 
                     <td className="py-3.5 px-4">
-                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
-                        {gig.track_id}
-                      </span>
+                      <div className="flex flex-wrap items-center gap-1">
+                        {gig.track_id ? (
+                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                            {gig.track_id}
+                          </span>
+                        ) : (
+                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                            Unclassified
+                          </span>
+                        )}
+                        {gig.level && (
+                          <span
+                            className={`px-1.5 py-0.5 rounded text-[9px] font-bold border ${
+                              gig.level === 'Beginner'
+                                ? 'bg-teal-50 text-teal-800 border-teal-200'
+                                : gig.level === 'Expert'
+                                ? 'bg-rose-50 text-rose-800 border-rose-200'
+                                : 'bg-sky-50 text-sky-800 border-sky-200'
+                            }`}
+                          >
+                            {gig.level}
+                          </span>
+                        )}
+                      </div>
                     </td>
 
                     <td className="py-3.5 px-4 font-semibold text-gray-700">

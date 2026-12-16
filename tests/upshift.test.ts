@@ -501,6 +501,20 @@ describe('2. AI Stage 1 Extraction & Classification Tests', () => {
     const vague = classify('Exciting AI Opportunity', 'Join our AI project today.');
     assert.strictEqual(vague.module, null);
     assert.ok(vague.confidence < 0.5);
+
+    // Toughness / Difficulty level differentiation (Beginner vs Intermediate vs Expert)
+    assert.strictEqual(
+      classify('Junior CapCut Reel Editor (Entry-Level)', 'Simple edits for short vertical reels using guided templates.').level,
+      'Beginner'
+    );
+    assert.strictEqual(
+      classify('Next.js Web App Developer', 'Build a booking website for a salon with login and an admin dashboard.').level,
+      'Intermediate'
+    );
+    assert.strictEqual(
+      classify('PhD Physics AI Alignment Specialist', 'Evaluate graduate-level physics derivations and red-team model reasoning.').level,
+      'Expert'
+    );
   });
 });
 

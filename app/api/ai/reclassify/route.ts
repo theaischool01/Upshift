@@ -151,6 +151,7 @@ export async function POST(request: NextRequest) {
       const memGig = appStore.getGigById(gig.id);
       if (memGig) {
         memGig.track_id = stage1.module;
+        memGig.level = stage1.level;
         memGig.verification_status = stage1.verificationStatus;
         memGig.updated_at = now;
       }
@@ -166,6 +167,7 @@ export async function POST(request: NextRequest) {
             .from('gigs')
             .update({
               track_id: stage1.module,
+              level: stage1.level,
               verification_status: stage1.verificationStatus,
               updated_at: now,
             })
